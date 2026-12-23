@@ -8,7 +8,6 @@ export type Theme = 'dark' | 'light';
 export type ThemeChoice = Theme | 'system';
 
 export const THEME_STORAGE_KEY = 'pacta-theme';
-const THEME_COLOR: Record<Theme, string> = { dark: '#0D1018', light: '#F4F6FC' };
 const EVENT = 'pacta-theme-change';
 
 function readSaved(): Theme | null {
@@ -38,7 +37,6 @@ export function currentChoice(): ThemeChoice {
 
 export function applyTheme(theme: Theme): void {
   document.documentElement.setAttribute('data-theme', theme);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
 }
 
 function prefersReducedMotion(): boolean {
