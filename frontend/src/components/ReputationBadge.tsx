@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { getReputation, type Reputation } from '../lib/contract';
 
-// Reputation chip (DESIGN §6.6): completed vs refunded, accent vs refund, mono.
+// Reputation chip (DESIGN §6.6): completed vs refunded, orange vs refund, mono.
 export function ReputationBadge({ trader, publicKey }: { trader: string; publicKey?: string }) {
   const [rep, setRep] = useState<Reputation | null>(null);
 
@@ -22,7 +22,7 @@ export function ReputationBadge({ trader, publicKey }: { trader: string; publicK
 
   return (
     <span className="mono inline-flex items-center gap-2.5 text-xs">
-      <span className="inline-flex items-center gap-1 text-accent" title="Completed agreements">
+      <span className="inline-flex items-center gap-1 text-pact" title="Completed agreements">
         <CheckCircle2 size={14} aria-hidden />
         {rep.completed}
       </span>

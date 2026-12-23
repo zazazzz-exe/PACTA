@@ -22,7 +22,7 @@ export function AmountDisplay({
         <span className="text-sm text-fog">{formatPhp(amount)}</span>
       </div>
       {bond != null && bond > 0n && (
-        <p className="flex items-center gap-1.5 mt-2 text-[13px] text-accent">
+        <p className="flex items-center gap-1.5 mt-2 text-[13px] text-pact">
           <Lock size={16} aria-hidden /> {formatAmount(bond)} bond held as protection
         </p>
       )}

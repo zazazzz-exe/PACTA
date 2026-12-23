@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export type ToastTone = 'info' | 'success' | 'warn';
+export type ToastTone = 'info' | 'success' | 'pact' | 'warn';
 
 export interface Toast {
   id: string;
@@ -27,9 +27,9 @@ export function messageForEvent(e: AppEvent): { tone: ToastTone; message: string
     case 'pact-deposit':
       return { tone: 'info', message: 'Capital deposited' };
     case 'pact-release':
-      return { tone: 'info', message: 'Milestone released' };
+      return { tone: 'pact', message: 'Milestone released' };
     case 'pact-complete':
-      return { tone: 'success', message: 'Pact completed' };
+      return { tone: 'pact', message: 'Pact completed' };
     case 'pact-refund':
       return { tone: 'info', message: 'Pact refunded' };
     case 'deadline-near':

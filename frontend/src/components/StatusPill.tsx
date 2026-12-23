@@ -1,8 +1,8 @@
 import { Status } from '../lib/contract';
 
 const MAP: Record<number, { label: string; cls: string }> = {
-  [Status.Active]: { label: 'Active', cls: 'bg-accent-tint text-accent-deep' },
-  [Status.Completed]: { label: 'Completed', cls: 'bg-mint-soft text-mint' },
+  [Status.Active]: { label: 'Active', cls: 'bg-pact-soft text-pact' },
+  [Status.Completed]: { label: 'Completed', cls: 'bg-pact-soft text-pact' },
   [Status.Pending]: { label: 'Pending', cls: 'bg-deadline-tint text-deadline-deep' },
   [Status.Refunded]: { label: 'Refunded', cls: 'bg-refund-tint text-refund-deep' },
   [Status.Cancelled]: { label: 'Cancelled', cls: 'bg-mist text-fog' },

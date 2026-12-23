@@ -81,8 +81,7 @@ export function Receive({ embedded = false }: { embedded?: boolean } = {}) {
         <p className="mt-1 text-[14px] text-slate">Show this QR code or share your address to get paid on Stellar {net.label}.</p>
       </div>
 
-      <section className="relative isolate overflow-hidden rounded-card border border-card bg-paper p-5 text-center shadow-card">
-        <span aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-balance-glow" />
+      <section className="rounded-card border border-card bg-paper p-5 text-center shadow-card">
         <div className="mx-auto w-fit rounded-[20px] bg-white p-3 shadow-pop">
           {qr ? (
             <img

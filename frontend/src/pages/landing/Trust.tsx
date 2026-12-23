@@ -25,14 +25,13 @@ export function Trust() {
       <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-10 h-[360px] w-full opacity-60" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid slice">
         {LINKS.map(([a, b], i) => (
           <g key={i}>
-            <line x1={NODES[a][0]} y1={NODES[a][1]} x2={NODES[b][0]} y2={NODES[b][1]} stroke="rgba(140,175,255,0.16)" strokeWidth="1" />
+            <line x1={NODES[a][0]} y1={NODES[a][1]} x2={NODES[b][0]} y2={NODES[b][1]} className="stroke-accent-text/20" strokeWidth="1" />
             <line
-              className="lp-trail"
+              className="lp-trail stroke-accent-text"
               x1={NODES[a][0]}
               y1={NODES[a][1]}
               x2={NODES[b][0]}
               y2={NODES[b][1]}
-              stroke="#5FD4F4"
               strokeWidth="1.5"
               strokeLinecap="round"
               style={{ animationDelay: `${(i % 6) * 0.9}s` }}
@@ -40,7 +39,7 @@ export function Trust() {
           </g>
         ))}
         {NODES.map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r={i % 4 === 0 ? 4 : 3} fill={i % 3 === 0 ? '#5FD4F4' : '#8CAFFF'} opacity="0.8" />
+          <circle key={i} cx={x} cy={y} r={i % 4 === 0 ? 4 : 3} className="fill-accent-text" opacity={i % 3 === 0 ? 0.9 : 0.5} />
         ))}
       </svg>
       <div className="relative mx-auto max-w-6xl">
@@ -49,14 +48,14 @@ export function Trust() {
           <h2 id="lp-trust-title" className="mt-4 text-[36px] font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[52px]">
             Powered by Stellar.
             <br />
-            <span className="lp-grad-text">Designed around trust.</span>
+            <span className="text-accent">Designed around trust.</span>
           </h2>
         </Reveal>
         <div className="mt-14 grid gap-4 md:grid-cols-3">
           {ITEMS.map(({ icon: Icon, label, body }, i) => (
             <Reveal key={label} delay={i * 0.08}>
               <div className="lp-card h-full rounded-card p-7 shadow-card">
-                <span className="grid h-12 w-12 place-items-center rounded-tile bg-accent-tint text-[var(--lp-ice)]">
+                <span className="grid h-12 w-12 place-items-center rounded-tile bg-accent-tint text-accent">
                   <Icon size={22} aria-hidden />
                 </span>
                 <p className="mt-6 text-[13px] font-bold uppercase tracking-[0.16em] text-accent">{label}</p>

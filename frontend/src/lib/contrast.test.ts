@@ -20,15 +20,15 @@ describe('design tokens meet WCAG AA', () => {
     expect(r.ratio, `${r.ratio.toFixed(2)}:1, needs ${r.need}:1`).toBeGreaterThanOrEqual(r.need);
   });
 
-  it('uses the wallet accent and keeps it a solid fill', () => {
+  it('uses electric blue for money and electric orange for Pacts', () => {
     expect(css).toMatch(/--accent: 69 98 242;/);
-    expect(css).toMatch(/--btn-primary: linear-gradient\(rgb\(69 98 242\), rgb\(69 98 242\)\)/);
+    expect(css).toMatch(/--pact: 255 95 31;/);
   });
 
-  it('keeps the glow budget: no shadow glow above 0.25 opacity or 16px blur', () => {
-    const glow = /--btn-glow:\s*0 (\d+)px (\d+)px rgba\([^)]*, ([0-9.]+)\)/.exec(css);
-    expect(glow).not.toBeNull();
-    expect(Number(glow![2])).toBeLessThanOrEqual(16);
-    expect(Number(glow![3])).toBeLessThanOrEqual(0.25);
+  it('keeps the glow budget: 20px glows at 0.35 (blue) and 0.30 (orange), about half in light mode', () => {
+    const alphas = (name: string) =>
+      [...css.matchAll(new RegExp(`--glow-${name}: 0 0 20px rgba\\([^)]*, ([0-9.]+)\\)`, 'g'))].map((m) => Number(m[1]));
+    expect(alphas('blue')).toEqual([0.35, 0.18]);
+    expect(alphas('pact')).toEqual([0.3, 0.15]);
   });
 });

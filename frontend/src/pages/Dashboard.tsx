@@ -138,7 +138,7 @@ export function Dashboard() {
             work lands.
           </p>
         </div>
-        <Button className="h-11 shrink-0 px-4 text-[14px]" data-tour="new" onClick={() => navigate('/create')}>
+        <Button variant="pact" size="sm" className="shrink-0" data-tour="new" onClick={() => navigate('/create')}>
           <Plus size={18} aria-hidden /> New Pact
         </Button>
       </div>
@@ -147,14 +147,14 @@ export function Dashboard() {
       {agreements.length > 0 && (
         <div className="space-y-3 animate-rise">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Metric label="Protected" accent="accent">
-              <p className="mono text-[20px] font-medium text-accent">
+            <Metric label="Protected" accent="pact">
+              <p className="mono text-[20px] font-medium text-pact">
                 {formatAmount(protectedTotal)}
               </p>
               <p className="text-[12px] text-fog">{formatPhp(protectedTotal)}</p>
             </Metric>
-            <Metric label="Active" accent="deep">
-              <p className="mono text-[20px] font-medium text-accent-deep">{activeCount}</p>
+            <Metric label="Active" accent="pact">
+              <p className="mono text-[20px] font-medium text-ink">{activeCount}</p>
             </Metric>
             <Metric label="Released" accent="muted">
               <p className="mono text-[20px] font-medium text-ink">{formatAmount(releasedTotal)}</p>
@@ -190,7 +190,7 @@ export function Dashboard() {
                   on ? 'text-on-accent' : 'text-slate hover:text-ink'
                 }`}
               >
-                {on && <m.span layoutId="pact-tab" aria-hidden className="absolute inset-0 rounded-pill bg-accent shadow-glow" transition={SPRING} />}
+                {on && <m.span layoutId="pact-tab" aria-hidden className="absolute inset-0 rounded-pill bg-accent" transition={SPRING} />}
                 <span className="relative">
                   {t.label}
                   {count > 0 && <span className={`mono ml-1.5 text-[12px] ${on ? 'text-on-accent' : 'text-fog'}`}>{count}</span>}
@@ -270,12 +270,11 @@ function Metric({
 }: {
   label: string;
   tint?: boolean;
-  accent?: 'accent' | 'deep' | 'deadline' | 'muted';
+  accent?: 'pact' | 'deadline' | 'muted';
   children: ReactNode;
 }) {
   const strip = {
-    accent: 'bg-accent',
-    deep: 'bg-accent-deep',
+    pact: 'bg-pact-line',
     deadline: 'bg-deadline',
     muted: 'bg-hairline-strong',
   }[accent];
@@ -307,14 +306,14 @@ function AllocationBar({
   return (
     <div className="rounded-card border border-hairline bg-paper p-4 shadow-card">
       <div className="flex h-2.5 overflow-hidden rounded-pill bg-mist">
-        <div className="bar-segment bg-accent" style={{ width: `${pct(inEscrow)}%` }} />
-        <div className="bar-segment bg-accent-deep" style={{ width: `${pct(bonds)}%` }} />
-        <div className="bar-segment bg-signal/60" style={{ width: `${pct(released)}%` }} />
+        <div className="bar-segment bg-pact-line" style={{ width: `${pct(inEscrow)}%` }} />
+        <div className="bar-segment bg-pact-line/50" style={{ width: `${pct(bonds)}%` }} />
+        <div className="bar-segment bg-fog" style={{ width: `${pct(released)}%` }} />
       </div>
       <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate">
-        <Legend dot="bg-accent" label="Protected" amount={inEscrow} />
-        <Legend dot="bg-accent-deep" label="Bonds" amount={bonds} />
-        <Legend dot="bg-signal/60" label="Released" amount={released} />
+        <Legend dot="bg-pact-line" label="Protected" amount={inEscrow} />
+        <Legend dot="bg-pact-line/50" label="Bonds" amount={bonds} />
+        <Legend dot="bg-fog" label="Released" amount={released} />
       </div>
     </div>
   );
@@ -336,15 +335,14 @@ function EmptyState({ tab }: { tab: Tab }) {
     closed: { title: 'Nothing refunded or cancelled', body: 'Pacts that end early, by refund or cancellation, appear here.' },
   }[tab];
   return (
-    <div className="relative isolate overflow-hidden rounded-card border border-card bg-paper p-8 text-center shadow-card">
-      <span aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-balance-glow" />
-      <div className="mx-auto grid h-16 w-16 place-items-center rounded-[20px] bg-accent-tint">
-        <PactShield size={40} glow={false} />
+    <div className="rounded-card border border-card bg-paper p-8 text-center shadow-card">
+      <div className="mx-auto grid h-16 w-16 place-items-center rounded-[20px] bg-pact-soft">
+        <PactShield size={40} />
       </div>
       <h2 className="mt-4 text-[17px] font-bold text-ink">{copy.title}</h2>
       <p className="mx-auto mt-1 max-w-xs text-[14px] text-slate">{copy.body}</p>
       {tab === 'active' && (
-        <Button className="mt-5" onClick={() => navigate('/create')}>
+        <Button variant="pact" className="mt-5" onClick={() => navigate('/create')}>
           Start a Pact
         </Button>
       )}
@@ -356,10 +354,9 @@ function ConnectGate() {
   const { connect, connecting } = useWallet();
   return (
     <div className="mx-auto max-w-app">
-      <div className="relative overflow-hidden rounded-card border border-accent/20 bg-gradient-to-br from-accent-tint to-paper p-8 text-center shadow-card">
-        <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-accent/10 blur-2xl" aria-hidden />
+      <div className="relative overflow-hidden rounded-card border border-card bg-paper p-8 text-center shadow-card">
         <div className="relative">
-          <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-accent text-on-accent shadow-pop">
+          <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-accent-tint text-accent">
             <Wallet size={24} aria-hidden />
           </span>
           <h1 className="text-[18px] font-medium text-ink">Connect your wallet</h1>

@@ -9,7 +9,7 @@ import { useStoredState } from '../../lib/useStoredState';
 import { CopyButton } from '../CopyButton';
 import { EASE, DUR, SPRING } from '../motion/MotionProvider';
 
-// The total balance card (the Home hero): a layered navy-blue card with the
+// The total balance card (the Home hero): a muted navy card with the
 // total (hide/show), a USD | PHP switch (USD by default because balances are
 // USDC; PHP always an estimate), the indicative-rate note and the address with
 // copy. Counts up once on first load, crossfades on currency change, flashes
@@ -58,12 +58,11 @@ export function BalanceCard({
   return (
     <section
       aria-label={t('balance.label')}
-      className="wallet-balance relative isolate overflow-hidden rounded-card border border-card bg-balance p-5 shadow-balance sm:p-6"
+      className="relative isolate overflow-hidden rounded-card border border-card bg-balance p-5 shadow-balance sm:p-6"
     >
-      {/* Layered decoration, always behind the content: a soft blue radial
-          glow, two outline rings and a dot grid. Text sits on the gradient
-          stops checked by scripts/check-contrast.ts. */}
-      <span aria-hidden className="wallet-balance-glow pointer-events-none absolute inset-0 -z-10 bg-balance-glow" />
+      {/* Quiet decoration behind the content: two outline rings and a dot
+          grid, no glow. Text sits on the gradient stops checked by
+          scripts/check-contrast.ts. */}
       <svg aria-hidden className="pointer-events-none absolute -right-16 -top-20 -z-10 h-64 w-64" viewBox="0 0 256 256" fill="none">
         <circle cx="128" cy="128" r="104" stroke="var(--balance-deco)" strokeWidth="18" />
         <circle cx="128" cy="128" r="62" stroke="var(--balance-deco)" strokeWidth="2" />
@@ -141,12 +140,11 @@ export function BalanceCard({
   );
 }
 
-// Compact USD | PHP segmented control with a sliding active pill and a thin
-// gradient ring around it.
+// Compact USD | PHP segmented control with a sliding active pill.
 function CurrencySwitch({ currency, onCurrency }: { currency: DisplayCurrency; onCurrency: (c: DisplayCurrency) => void }) {
   return (
-    <div className="rounded-pill bg-gradient-to-r from-[rgba(79,107,255,0.6)] via-[rgba(37,198,217,0.45)] to-[rgba(79,107,255,0.3)] p-px">
-      <div role="radiogroup" aria-label={t('balance.currency')} className="inline-flex rounded-pill bg-paper/90 p-1">
+    <div className="rounded-pill bg-hairline-strong p-px">
+      <div role="radiogroup" aria-label={t('balance.currency')} className="inline-flex rounded-pill bg-paper p-1">
         {(['USD', 'PHP'] as const).map((c) => {
           const on = currency === c;
           return (
@@ -164,7 +162,7 @@ function CurrencySwitch({ currency, onCurrency }: { currency: DisplayCurrency; o
                 <m.span
                   layoutId="currency-pill"
                   aria-hidden
-                  className="absolute inset-0 rounded-pill bg-accent shadow-glow"
+                  className="absolute inset-0 rounded-pill bg-accent"
                   transition={SPRING}
                 />
               )}

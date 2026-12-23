@@ -38,7 +38,7 @@ export function InstallPrompt({ variant }: { variant: 'banner' | 'row' }) {
             <button
               onClick={dismiss}
               aria-label="Dismiss"
-              className="grid h-11 w-11 place-items-center rounded-pill hover:bg-white/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="grid h-11 w-11 place-items-center rounded-pill hover:bg-accent/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             >
               <X size={14} aria-hidden />
             </button>
@@ -72,7 +72,7 @@ export function InstallPrompt({ variant }: { variant: 'banner' | 'row' }) {
 function IosHelp({ onClose }: { onClose: () => void }) {
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-ink/40 px-5"
+      className="fixed inset-0 z-50 grid place-items-center bg-scrim px-5"
       role="dialog"
       aria-modal="true"
       onClick={onClose}

@@ -29,7 +29,8 @@ export function DesignGallery() {
       <section aria-labelledby="g-buttons" className="space-y-3">
         <h2 id="g-buttons" className="text-[13px] font-semibold uppercase tracking-wider text-slate">Buttons</h2>
         <div className="flex flex-wrap gap-3">
-          <Button>Send protected</Button>
+          <Button>Send</Button>
+          <Button variant="pact">Send protected</Button>
           <Button variant="secondary">Send now</Button>
           <Button variant="ghost">Cancel</Button>
           <Button variant="danger">Emergency refund</Button>

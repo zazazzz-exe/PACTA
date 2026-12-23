@@ -23,7 +23,7 @@ export function LandingFooter() {
             milestone-based Pacts.
           </p>
           <p className="mt-5 inline-flex items-center gap-2 rounded-pill border border-hairline px-3 py-1.5 text-[12px] font-semibold text-slate">
-            <span className="h-1.5 w-1.5 rounded-pill bg-[var(--lp-cyan)]" aria-hidden />
+            <span className="h-1.5 w-1.5 rounded-pill bg-accent-text" aria-hidden />
             Stellar-powered · {net.label}
           </p>
         </div>

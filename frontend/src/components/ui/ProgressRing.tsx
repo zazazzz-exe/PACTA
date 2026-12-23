@@ -8,13 +8,13 @@ interface ProgressRingProps {
   size?: number;
   stroke?: number;
   label: string;
-  tone?: 'accent' | 'apricot' | 'mint';
+  tone?: 'accent' | 'pact' | 'mint';
   children?: React.ReactNode;
 }
 
 const STROKE: Record<NonNullable<ProgressRingProps['tone']>, string> = {
   accent: 'stroke-accent',
-  apricot: 'stroke-apricot',
+  pact: 'stroke-pact-line',
   mint: 'stroke-mint',
 };
 

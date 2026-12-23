@@ -8,7 +8,6 @@ import { useTour } from './components/Tour';
 import { landingSteps, dashboardSteps } from './lib/tours';
 import { ConnectButton } from './components/ConnectButton';
 import { NetworkGuard } from './components/NetworkGuard';
-import { AmbientBackground } from './components/AmbientBackground';
 import { PageTransition, routeKey } from './components/PageTransition';
 import { Landing } from './pages/Landing';
 import { Dashboard } from './pages/Dashboard';
@@ -111,7 +110,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {route.name !== 'landing' && <AmbientBackground variant="subtle" />}
       {/* The landing page renders its own nav (pages/landing/LandingNav). */}
       {route.name !== 'landing' && (
       <header
@@ -122,7 +120,10 @@ export default function App() {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <Wordmark />
-            <NetworkBadge />
+            {/* signed out on a phone, Connect needs this room */}
+            <span className={address ? 'contents' : 'hidden sm:contents'}>
+              <NetworkBadge />
+            </span>
           </div>
           <div className="flex items-center gap-1">
             <ThemeQuickToggle />
@@ -130,7 +131,7 @@ export default function App() {
               onClick={startTour}
               aria-label="Take a tour"
               title="Take a tour"
-              className="grid h-11 w-11 place-items-center rounded-pill text-slate hover:bg-mist hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className={`grid h-11 w-11 place-items-center rounded-pill text-slate hover:bg-mist hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${address ? '' : 'max-[379px]:hidden'}`}
             >
               <HelpCircle size={20} aria-hidden />
             </button>
@@ -171,7 +172,7 @@ export default function App() {
       </main>
 
       {!address && route.name !== 'landing' && (
-      <footer className="relative z-10 mt-12 bg-hero-navy text-panel-ink">
+      <footer className="relative z-10 mt-12 bg-footer text-panel-ink">
         <div className="mx-auto max-w-6xl px-5 py-9">
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
             {/* Brand */}
@@ -221,7 +222,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-4 text-[12px] text-panel-muted sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-8 flex flex-col gap-2 border-t border-panel-ink/10 pt-4 text-[12px] text-panel-muted sm:flex-row sm:items-center sm:justify-between">
             <span>© 2026 PACTA. Trust, written in code.</span>
             <span className="flex items-center gap-1.5">
               Powered by

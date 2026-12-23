@@ -7,7 +7,7 @@ export interface ConfirmDialogProps {
   title: string;
   description: ReactNode;
   confirmLabel: string;
-  variant?: 'primary' | 'danger';
+  variant?: 'primary' | 'pact' | 'danger';
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -47,7 +47,7 @@ export function ConfirmDialog({
       className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
     >
       <div
-        className="absolute inset-0 bg-ink/40 dialog-backdrop"
+        className="absolute inset-0 bg-scrim dialog-backdrop"
         onClick={() => !busy && onCancel()}
         aria-hidden
       />

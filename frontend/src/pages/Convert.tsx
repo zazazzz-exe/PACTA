@@ -242,7 +242,7 @@ export function Convert() {
             aria-label="Swap from and to"
             title={toHeld ? 'Swap from and to' : 'You need a balance of the destination asset to flip'}
             whileTap={toHeld ? { scale: 0.92, rotate: 180 } : undefined}
-            className="pointer-events-auto grid h-12 w-12 place-items-center rounded-pill border-4 border-canvas bg-accent text-on-accent shadow-glow transition hover:bg-accent-deep disabled:bg-mist disabled:text-slate disabled:shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="pointer-events-auto grid h-12 w-12 place-items-center rounded-pill border-4 border-canvas bg-accent text-on-accent transition hover:bg-accent-deep disabled:bg-mist disabled:text-slate focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <ArrowDownUp size={18} aria-hidden />
           </m.button>

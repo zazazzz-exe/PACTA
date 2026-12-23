@@ -390,14 +390,16 @@ export function Send({ embedded = false, onDone }: { embedded?: boolean; onDone?
           <button
             disabled={!ready}
             onClick={doSendProtected}
-            className="wallet-lift flex w-full items-start gap-3 rounded-card border border-accent/40 bg-mist p-4 text-left shadow-card disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className={`wallet-lift flex w-full items-start gap-3 rounded-card border p-4 text-left disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${
+              ready ? 'border-transparent bg-pact text-on-pact shadow-glow-pact hover:bg-pact-deep' : 'border-pact-line/40 bg-paper text-ink shadow-card'
+            }`}
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-gradient-to-br from-accent to-accent-deep text-on-accent">
+            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[14px] ${ready ? 'bg-on-pact text-pact' : 'bg-pact text-on-pact'}`}>
               <ShieldCheck size={18} aria-hidden />
             </span>
             <span>
-              <span className="block text-[15px] font-bold text-ink">Send protected (a Pact)</span>
-              <span className="block text-[13px] text-slate">Release in milestones, backed by a bond, refundable if they fail to deliver.</span>
+              <span className="block text-[15px] font-bold">Send protected (a Pact)</span>
+              <span className={`block text-[13px] ${ready ? '' : 'text-slate'}`}>Release in milestones, backed by a bond, refundable if they fail to deliver.</span>
             </span>
           </button>
         ) : (

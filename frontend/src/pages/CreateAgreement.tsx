@@ -184,10 +184,10 @@ export function CreateAgreement() {
                 key={p.secs}
                 type="button"
                 onClick={() => setDuration(p.secs)}
-                className={`rounded-pill border px-3.5 py-2 text-[13px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                className={`min-h-tap rounded-pill border px-3.5 py-2 text-[13px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                   duration === p.secs
-                    ? 'border-accent bg-accent-tint text-accent-deep'
-                    : 'border-hairline bg-paper text-slate hover:border-accent/40'
+                    ? 'border-pact-line bg-pact-soft text-pact'
+                    : 'border-hairline bg-paper text-slate hover:border-pact-line/50'
                 }`}
               >
                 {p.label}
@@ -246,7 +246,7 @@ export function CreateAgreement() {
 
         {err && <p className="text-refund text-[13px]">{err}</p>}
 
-        <Button className="w-full" type="submit" disabled={busy}>
+        <Button variant="pact" className="w-full" type="submit" disabled={busy}>
           {busy ? (
             <>
               <Loader2 size={18} className="animate-spin" aria-hidden /> Waiting for the network to confirm

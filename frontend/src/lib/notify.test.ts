@@ -12,7 +12,7 @@ describe('messageForEvent', () => {
     expect(messageForEvent({ kind: 'pact-bond' }).message).toBe('Security bond posted');
     expect(messageForEvent({ kind: 'pact-deposit' }).message).toBe('Capital deposited');
     expect(messageForEvent({ kind: 'pact-release' }).message).toBe('Milestone released');
-    expect(messageForEvent({ kind: 'pact-complete' }).tone).toBe('success');
+    expect(messageForEvent({ kind: 'pact-complete' }).tone).toBe('pact');
     expect(messageForEvent({ kind: 'pact-refund' }).message).toBe('Pact refunded');
   });
   it('warns on an approaching deadline', () => {

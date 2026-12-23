@@ -2,8 +2,8 @@
 //
 //   node scripts/check-contrast.ts          (Node >= 22.18 runs TypeScript directly)
 //
-// Reads the CSS variables from frontend/src/index.css (dark "Midnight", light
-// "Paper", and the theme-independent block) and checks every text/background
+// Reads the CSS variables from frontend/src/index.css (dark, light, landing and
+// the theme-independent block) and checks every text/background
 // pair the UI uses. Body text needs 4.5:1; large text, icons and focus rings
 // need 3:1. Exits 1 if any pair fails. frontend/src/lib/contrast.test.ts runs
 // the same check in the test suite, so a failing token breaks the build.
@@ -76,12 +76,11 @@ export function checkContrast(cssText: string): PairResult[] {
   const css = cssText.split(String.fromCharCode(13)).join('');
   const shared = blockVars(css, ':root {\n  /* proof panel');
   const themes: Record<string, Vars> = {
-    dark: { ...shared, ...blockVars(css, ":root,\n:root[data-theme='dark']") },
+    dark: { ...shared, ...blockVars(css, ":root,\n:root[data-theme='dark'],\n.lp") },
     light: { ...shared, ...blockVars(css, ":root[data-theme='light']") },
   };
-  // The landing page's scoped palette (.lp), inheriting anything it does not set.
-  const LP = '\n.lp {';
-  if (css.includes(LP)) themes.landing = { ...themes.dark, ...blockVars(css, LP) };
+  // The landing page (.lp) uses the dark tokens, even inside a light-theme app.
+  themes.landing = { ...shared, ...blockVars(css, '\n.lp {') };
   const results: PairResult[] = [];
 
   for (const [theme, v] of Object.entries(themes)) {
@@ -99,17 +98,13 @@ export function checkContrast(cssText: string): PairResult[] {
       ['paper', col('paper')],
       ['mist', col('mist')],
     ];
-    // The body glow is centered above the viewport; its brightest visible point
-    // carries about 80% of the token alpha.
-    const glow = v.glow;
-    surfaces.push(['canvas+glow', over(parseColor(glow), col('canvas'), alphaOf(glow) * 0.8)]);
     // Balance card gradient stops.
     for (const stop of gradientStops(v['balance-card'] ?? '')) surfaces.push([`balance ${stop}`, hexToRgb(stop)]);
 
-    const text = ['ink', 'slate', 'fog', 'accent-text', 'cyan', 'mint', 'apricot', 'lilac', 'deadline', 'refund'];
+    const text = ['ink', 'slate', 'fog', 'accent-text', 'pact-text', 'mint', 'deadline', 'refund'];
     for (const fg of text) for (const [bg, bgc] of surfaces) {
       // Rule: the balance card carries primary and secondary text only (and the
-      // accent for links); tertiary, pastels and states never sit on it.
+      // accent for links); tertiary, orange and states never sit on it.
       if (bg.startsWith('balance') && !['ink', 'slate', 'accent-text'].includes(fg)) continue;
       push(fg, bg, col(fg), bgc, BODY);
     }
@@ -119,17 +114,26 @@ export function checkContrast(cssText: string): PairResult[] {
       ['accent-text-strong', 'accent-tint'],
       ['accent-text', 'accent-tint'],
       ['mint', 'mint-soft'],
-      ['apricot', 'apricot-soft'],
-      ['lilac', 'lilac-soft'],
       ['deadline-deep', 'deadline-tint'],
       ['refund-deep', 'refund-tint'],
       ['ink', 'accent-tint'],
     ]) push(fg, bg, col(fg), col(bg), BODY);
 
+    // Orange chips and tiles. The dark soft background is translucent, so it is
+    // checked over every surface it can sit on.
+    for (const [bg, bgc] of surfaces.filter(([n]) => !n.startsWith('balance'))) {
+      const soft = over(col('pact-soft'), bgc, alphaOf(v['pact-soft']));
+      push('pact-text', `pact-soft over ${bg}`, col('pact-text'), soft, BODY);
+      push('ink', `pact-soft over ${bg}`, col('ink'), soft, BODY);
+      push('pact-line (rings, icons)', bg, col('pact-line'), bgc, LARGE);
+    }
+    push('on-pact', 'pact', col('on-pact'), col('pact'), BODY);
+    push('on-pact', 'pact-deep', col('on-pact'), col('pact-deep'), BODY);
+
     // Buttons and focus rings.
     push('on-accent', 'accent', col('on-accent'), col('accent'), BODY);
     push('on-accent', 'accent-deep', col('on-accent'), col('accent-deep'), BODY);
-    for (const [bg, bgc] of surfaces.filter(([n]) => !n.includes('+') && !n.startsWith('balance'))) push('accent (focus ring)', bg, col('accent'), bgc, LARGE);
+    for (const [bg, bgc] of surfaces.filter(([n]) => !n.startsWith('balance'))) push('accent (focus ring)', bg, col('accent'), bgc, LARGE);
   }
 
   // Always-dark proof panel.

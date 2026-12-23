@@ -94,7 +94,7 @@ export function AgreementCard({ a, you }: { a: Agreement; you: string | null }) 
           aria-label={`${released} of ${milestones} milestones released`}
         >
           <m.div
-            className="h-full origin-left rounded-pill bg-gradient-to-r from-accent to-cyan"
+            className="h-full origin-left rounded-pill bg-pact-line"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: milestones > 0 ? released / milestones : 0 }}
             transition={{ duration: 0.6, ease: EASE, delay: 0.1 }}
