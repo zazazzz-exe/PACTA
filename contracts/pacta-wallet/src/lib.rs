@@ -217,3 +217,6 @@ fn add(
     .publish(env);
     Ok(())
 }
+
+#[cfg(test)]
+mod test;
