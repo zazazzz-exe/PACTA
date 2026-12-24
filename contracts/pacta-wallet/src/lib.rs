@@ -83,6 +83,13 @@ pub struct SignerAdded {
     pub public_key: BytesN<65>,
 }
 
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SignerRemoved {
+    #[topic]
+    pub credential_id: Bytes,
+}
+
 #[contracttype]
 enum DataKey {
     Signers,
@@ -100,6 +107,31 @@ impl PactaWallet {
         public_key: BytesN<65>,
     ) -> Result<(), Error> {
         add(&env, Vec::new(&env), credential_id, public_key)
+    }
+
+    /// Add another passkey, for a second device or a backup. Needs a current one.
+    pub fn add_signer(
+        env: Env,
+        credential_id: Bytes,
+        public_key: BytesN<65>,
+    ) -> Result<(), Error> {
+        env.current_contract_address().require_auth();
+        add(&env, load(&env), credential_id, public_key)
+    }
+
+    /// Remove a passkey. Any current passkey may do it, including the one being
+    /// removed, but the last one always stays.
+    pub fn remove_signer(env: Env, credential_id: Bytes) -> Result<(), Error> {
+        env.current_contract_address().require_auth();
+        let mut signers = load(&env);
+        let index = position(&signers, &credential_id).ok_or(Error::UnknownSigner)?;
+        if signers.len() == 1 {
+            return Err(Error::LastSigner);
+        }
+        signers.remove(index);
+        save(&env, &signers);
+        SignerRemoved { credential_id }.publish(&env);
+        Ok(())
     }
 }
 
