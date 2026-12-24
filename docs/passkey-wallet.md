@@ -51,8 +51,8 @@ See [fee-relayer.md](fee-relayer.md).
 Contracts on Stellar pay rent to stay in storage.
 - **Each wallet's own entry** is renewed to 90 days when the wallet is created or used
   with less than 60 days left. It is small: hundredths of an XLM.
-- **The wallet and factory code** is shared by every wallet and costs about 13 XLM for
-  90 days at testnet prices on 2026-12-24. The project pays it, so no single user is
+- **The wallet and factory code** is shared by every wallet and cost 11.5 XLM for
+  90 days on testnet on 2026-12-24. The project pays it, so no single user is
   charged for everyone. The deploy script pays the first 90 days. Before they run out,
   run this for both Wasm hashes:
 
