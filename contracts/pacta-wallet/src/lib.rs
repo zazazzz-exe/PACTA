@@ -133,6 +133,11 @@ impl PactaWallet {
         SignerRemoved { credential_id }.publish(&env);
         Ok(())
     }
+
+    /// Read-only: the wallet's current passkeys, oldest first.
+    pub fn signers(env: Env) -> Vec<Signer> {
+        load(&env)
+    }
 }
 
 #[contractimpl]
