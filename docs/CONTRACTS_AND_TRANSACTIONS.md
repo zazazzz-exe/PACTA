@@ -15,10 +15,11 @@ The XLM here is free test money.
 | Fee sponsor account | [GANPQPPWGTIQKO36E3BNHJHSBC44MDHSVDU4GRSGP3FCRZH45Y3DDNS6](https://stellar.expert/explorer/testnet/account/GANPQPPWGTIQKO36E3BNHJHSBC44MDHSVDU4GRSGP3FCRZH45Y3DDNS6) |
 
 ## Needs attention
-1. **The Pact escrow is archived.** Its storage rent ran out in December 2026. Pacts and
-   their history are not lost, and reads still work, but the next transaction must pay
-   to restore it: creating a Pact was estimated at about 5.4 XLM on 2026-12-24. That is
-   over the relayer's 1 XLM limit, so the user would pay it.
+1. **Rent on the Pact escrow runs out around March 24, 2027.** It ran out once, in
+   December 2026, and was restored on 2026-12-24. Renew it before then with
+   `stellar contract extend`, for both the contract id and its Wasm hash. Pacts that
+   were not used for 30 days are archived on their own: they are not lost, and the next
+   transaction on one pays a little extra to restore it.
 2. **Passkey wallet rent runs out around March 24, 2027.** Renew the shared code before
    then: [passkey-wallet.md](passkey-wallet.md#rent).
 3. **Testnet can be reset**, which erases everything here. Keep a screenshot next to
@@ -31,7 +32,7 @@ The XLM here is free test money.
 
 | Version | Contract | Deployed | Status |
 |---|---|---|---|
-| 3 | [CDES4GTFPX3QLQYGNK3MEE2HKXSNS23KR5UDDURSBE4TJKAZYJP4BPI5](https://stellar.expert/explorer/testnet/contract/CDES4GTFPX3QLQYGNK3MEE2HKXSNS23KR5UDDURSBE4TJKAZYJP4BPI5) | 2026-11-19 | **In use.** Archived, see above |
+| 3 | [CDES4GTFPX3QLQYGNK3MEE2HKXSNS23KR5UDDURSBE4TJKAZYJP4BPI5](https://stellar.expert/explorer/testnet/contract/CDES4GTFPX3QLQYGNK3MEE2HKXSNS23KR5UDDURSBE4TJKAZYJP4BPI5) | 2026-11-19 | **In use** |
 | 2 | [CAY6BQEORTLX5F2PDPQAUTQGJ46JUN3JP7U22Q2U3DLVFNOVNXIDCTBM](https://stellar.expert/explorer/testnet/contract/CAY6BQEORTLX5F2PDPQAUTQGJ46JUN3JP7U22Q2U3DLVFNOVNXIDCTBM) | 2026-07-26 | Replaced, archived |
 | 1 | [CBLSIW2L5BV2KOM73EGXPZBO7DCVVW5TF2ROMYJZSZUTMSMGIFFEL3HL](https://stellar.expert/explorer/testnet/contract/CBLSIW2L5BV2KOM73EGXPZBO7DCVVW5TF2ROMYJZSZUTMSMGIFFEL3HL) | 2026-06-30 | Replaced, archived |
 
@@ -40,6 +41,13 @@ The XLM here is free test money.
 | 3 | `3c24a3763bc454581ff1c422b9ec7e981e05b1c5e685f2177cdf960d55ff105e` | [91156fb5...3b8c](https://stellar.expert/explorer/testnet/tx/91156fb56eb86fc92e3f70dbdafe0ee6101fc44a947c8f6db3be6e2bdd353b8c) | [0d0d3a84...0e67](https://stellar.expert/explorer/testnet/tx/0d0d3a8489ee35522fed8bd6d14d89ec64fc479e7fb9c6ec64f0f3c1c33c0e67) |
 | 2 | `acd75d10567e7e4fcb3ed58b603d976c772a058b1ab1422ad142ac2b3c0696e4` | [4c5f775c...cfde](https://stellar.expert/explorer/testnet/tx/4c5f775c03ecb9584a444d41cde606de2e5a263d2d712c461efe105b3830cfde) | [c50f3ea4...35b0](https://stellar.expert/explorer/testnet/tx/c50f3ea4349cadbf46cbad0a6cdbc204644d9fe9664f26c35e17c954169d35b0) |
 | 1 | `f67e176643353befd43050295692c3d7881d12413556f908a4edd70e185a1100` | [b8d1c401...c994](https://stellar.expert/explorer/testnet/tx/b8d1c401e8765cd18f0f8c25e2df93c190ac5faa4f308d54886679d270f4c994) | [4477d331...2c04](https://stellar.expert/explorer/testnet/tx/4477d33189f5595d06cc6d8c0eeb89d910c761c05821bdfb9c70194e3b8d2c04) |
+
+| Version 3 rent (2026-12-24, 14.0 XLM in total) | Transaction |
+|---|---|
+| Restore the contract | [1f63abcf...04be](https://stellar.expert/explorer/testnet/tx/1f63abcf254380b36a4b21e80ab164c5ec6550fccdfb4330ec7416432a0104be) |
+| Restore its code | [1d4300b7...e2ae](https://stellar.expert/explorer/testnet/tx/1d4300b71a9628defd05b73e2e908a1a3a816f918a7af01d21fd1e1f4cfbe2ae) |
+| 90 days of rent, contract | [5c9730c9...3c4e](https://stellar.expert/explorer/testnet/tx/5c9730c94a1a8178ba34711deca3247a063ab248088a2390b9b654737a503c4e) |
+| 90 days of rent, code | [40013840...ce9c](https://stellar.expert/explorer/testnet/tx/400138400aa6200d3595ddaa1dc4cd9dbcdcf2ae0429545fd47f4c3d5c2ace9c) |
 
 Version 3 is the testnet build, which allows Pacts as short as 60 seconds. Only the
 default build (1 day minimum) may ever go to mainnet: [AUDIT_BRIEF.md](AUDIT_BRIEF.md).
