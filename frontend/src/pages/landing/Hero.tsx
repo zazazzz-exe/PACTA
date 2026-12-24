@@ -1,11 +1,12 @@
 import { useEffect, useState, type PointerEvent, type ReactNode } from 'react';
 import { m, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'framer-motion';
-import { ArrowDownLeft, ArrowUpRight, BadgeCheck, CheckCircle2, Globe, Lock, QrCode, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BadgeCheck, CheckCircle2, Globe, Lock, QrCode, Wallet } from 'lucide-react';
+import { PactShield } from '../../components/home/PactShield';
 import { EASE } from '../../components/motion/MotionProvider';
-import { PrimaryCta, SecondaryCta } from './parts';
+import { PactCta, PrimaryCta } from './parts';
 
-// Hero (task 16 §A, §B): oversized headline with electric-blue gradient
-// highlights, CTAs, trust indicators, and a living wallet composition. The
+// Hero (task 16 §A, §B): oversized headline (blue for payments, orange
+// for protection), CTAs, trust indicators, the PACTA logo and a living wallet composition. The
 // mockup floats gently; layers follow the cursor on desktop (pointer: fine
 // only, off under reduced motion). On phones the composition is simplified.
 
@@ -41,7 +42,7 @@ const PARTICLES = [
   { left: '44%', top: '95%', delay: '4.2s', dur: '9.5s' },
 ];
 
-export function Hero({ onConnect, onExplore }: { onConnect: () => void; onExplore: () => void }) {
+export function Hero({ onConnect, onPacts }: { onConnect: () => void; onPacts: () => void }) {
   const enabled = useParallaxEnabled();
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
@@ -67,14 +68,14 @@ export function Hero({ onConnect, onExplore }: { onConnect: () => void; onExplor
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: EASE }}
         >
-          <p className="inline-flex items-center gap-2 rounded-pill border border-hairline bg-white/[0.04] px-3.5 py-1.5 text-[13px] font-semibold text-slate" data-tour="network">
-            <span className="h-1.5 w-1.5 rounded-pill bg-[var(--lp-cyan)]" aria-hidden />
+          <p className="inline-flex items-center gap-2 rounded-pill border border-hairline bg-paper px-3.5 py-1.5 text-[13px] font-semibold text-slate" data-tour="network">
+            <span className="h-1.5 w-1.5 rounded-pill bg-accent-text" aria-hidden />
             Non-custodial wallet and protected payments on Stellar
           </p>
           <h1 id="lp-hero-title" className="mt-6 text-[44px] font-bold leading-[1.02] tracking-[-0.03em] text-ink sm:text-[60px] lg:text-[72px]">
-            Payments made <span className="lp-grad-text">simple.</span>
+            Payments made <span className="text-accent">simple.</span>
             <br />
-            Protection made <span className="lp-grad-text">certain.</span>
+            Protection made <span className="text-pact">certain.</span>
           </h1>
           <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate sm:text-[18px]">
             Send, receive, and convert with confidence. Create protected payment agreements and keep every transaction
@@ -85,7 +86,7 @@ export function Hero({ onConnect, onExplore }: { onConnect: () => void; onExplor
               <Wallet size={18} aria-hidden />
               Connect wallet
             </PrimaryCta>
-            <SecondaryCta onClick={onExplore}>Explore PACTA</SecondaryCta>
+            <PactCta onClick={onPacts}>See how Pacts work</PactCta>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-[14px] font-semibold text-slate">
             <li className="inline-flex items-center gap-2">
@@ -118,9 +119,9 @@ export function Hero({ onConnect, onExplore }: { onConnect: () => void; onExplor
             <path d="M0 120 C 160 40, 360 160, 600 30" stroke="url(#lp-trail-g)" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />
             <defs>
               <linearGradient id="lp-trail-g" x1="0" x2="600" y1="0" y2="0" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#3D6BFF" stopOpacity="0" />
-                <stop offset="0.5" stopColor="#5FD4F4" />
-                <stop offset="1" stopColor="#3D6BFF" stopOpacity="0" />
+                <stop className="[stop-color:rgb(var(--accent))]" stopOpacity="0" />
+                <stop offset="0.5" className="[stop-color:rgb(var(--accent-text))]" />
+                <stop offset="1" className="[stop-color:rgb(var(--accent))]" stopOpacity="0" />
               </linearGradient>
             </defs>
           </svg>
@@ -152,27 +153,25 @@ export function Hero({ onConnect, onExplore }: { onConnect: () => void; onExplor
               </div>
             </Layer>
 
-            {/* USDC token */}
-            <Layer mx={mx} my={my} depth={30} className="absolute -right-1 top-10 lg:-right-8">
-              <div className="lp-float-b">
-                <div className="lp-spin grid h-16 w-16 place-items-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#7FA6FF,#2F5BEA_55%,#14208A)] text-[13px] font-bold text-white shadow-[0_0_28px_rgba(95,212,244,0.45)]">
-                  USDC
-                </div>
+            {/* The logo, with the page's one soft glow behind it */}
+            <Layer mx={mx} my={my} depth={30} className="absolute -right-3 -top-3 z-10 lg:-right-14 lg:-top-8">
+              <div className="lp-float-b lp-logo-glow relative">
+                <img src="/brand/pacta-logo-640.png" alt="" width={640} height={640} className="relative h-28 w-28 sm:h-36 sm:w-36" />
               </div>
             </Layer>
 
             {/* Verified badge */}
             <Layer mx={mx} my={my} depth={18} className="absolute -right-2 top-[46%] hidden sm:block lg:-right-12">
               <div className="lp-float-c lp-glass inline-flex items-center gap-2 rounded-pill px-3.5 py-2 shadow-pop">
-                <BadgeCheck size={16} className="text-[var(--lp-cyan)]" />
+                <BadgeCheck size={16} className="text-accent" />
                 <span className="text-[13px] font-bold text-ink">Verified</span>
               </div>
             </Layer>
 
-            {/* Protected Pact badge + glowing shield */}
-            <Layer mx={mx} my={my} depth={26} className="absolute -left-1 bottom-24 hidden sm:block lg:-left-14">
+            {/* Protected Pact badge */}
+            <Layer mx={mx} my={my} depth={26} className="absolute -left-1 bottom-8 hidden sm:block lg:-left-14">
               <div className="lp-float-b lp-glass flex items-center gap-3 rounded-tile px-3.5 py-3 shadow-pop">
-                <ShieldCheck size={26} className="lp-glow-shield text-[var(--lp-cyan)]" />
+                <PactShield size={30} />
                 <div>
                   <p className="text-[13px] font-bold text-ink">Protected Pact</p>
                   <p className="text-[11px] text-slate">Milestone 2 of 3 released</p>
@@ -183,7 +182,7 @@ export function Hero({ onConnect, onExplore }: { onConnect: () => void; onExplor
             {/* QR payment card (desktop) */}
             <Layer mx={mx} my={my} depth={14} className="absolute bottom-6 right-2 hidden lg:block lg:-right-6">
               <div className="lp-float-a lp-glass rounded-tile p-3 shadow-pop">
-                <QrCode size={44} className="text-[var(--lp-ice)]" />
+                <QrCode size={44} className="text-ink" />
                 <p className="mt-1 text-center text-[11px] font-semibold text-slate">Scan to pay</p>
               </div>
             </Layer>
@@ -198,11 +197,11 @@ export function Hero({ onConnect, onExplore }: { onConnect: () => void; onExplor
 // Product mockup with example figures (an illustration, not live data).
 function WalletMockup() {
   return (
-    <div className="rounded-[34px] border border-white/10 bg-[#0A1230] p-3 shadow-[0_40px_90px_rgba(2,6,23,0.7)]">
-      <div className="rounded-[26px] bg-[#0D1638] p-4">
+    <div className="rounded-[34px] border border-hairline-strong bg-deep p-3 shadow-pop">
+      <div className="rounded-[26px] bg-canvas p-4">
         <div className="flex items-center justify-between text-[11px] text-slate">
           <span className="mono">9:41</span>
-          <span className="rounded-pill bg-white/[0.06] px-2 py-0.5 font-semibold">Example</span>
+          <span className="rounded-pill bg-mist px-2 py-0.5 font-semibold">Example</span>
         </div>
         <div className="mt-3 overflow-hidden rounded-[20px] bg-balance p-4">
           <p className="text-[11px] font-semibold text-slate">Total balance</p>
@@ -212,7 +211,7 @@ function WalletMockup() {
             <span className="flex items-center justify-center gap-1.5 rounded-pill bg-accent py-2 text-[12px] font-bold text-on-accent">
               <ArrowUpRight size={14} /> Send
             </span>
-            <span className="flex items-center justify-center gap-1.5 rounded-pill bg-white/10 py-2 text-[12px] font-bold text-ink">
+            <span className="flex items-center justify-center gap-1.5 rounded-pill bg-mist py-2 text-[12px] font-bold text-ink">
               <ArrowDownLeft size={14} /> Receive
             </span>
           </div>
@@ -220,9 +219,9 @@ function WalletMockup() {
         <div className="mt-3 space-y-2">
           {[
             { code: 'USDC', name: 'USD Coin', amt: '980.00', tone: 'bg-accent-tint text-accent' },
-            { code: 'XLM', name: 'Stellar Lumens', amt: '2,400.00', tone: 'bg-lilac-soft text-lilac' },
+            { code: 'XLM', name: 'Stellar Lumens', amt: '2,400.00', tone: 'bg-mist text-slate' },
           ].map((a) => (
-            <div key={a.code} className="flex items-center gap-3 rounded-tile bg-white/[0.04] px-3 py-2.5">
+            <div key={a.code} className="flex items-center gap-3 rounded-tile bg-paper px-3 py-2.5">
               <span className={`grid h-8 w-8 place-items-center rounded-pill text-[12px] font-bold ${a.tone}`}>{a.code[0]}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-bold text-ink">{a.code}</p>
@@ -232,13 +231,13 @@ function WalletMockup() {
             </div>
           ))}
         </div>
-        <div className="mt-3 flex items-center gap-3 rounded-tile border border-[rgba(95,212,244,0.25)] bg-[rgba(95,212,244,0.06)] px-3 py-2.5">
-          <ShieldCheck size={20} className="text-[var(--lp-cyan)]" />
+        <div className="mt-3 flex items-center gap-3 rounded-tile border border-pact-line/50 bg-pact-soft px-3 py-2.5">
+          <PactShield size={24} />
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-bold text-ink">Protected payment</p>
             <p className="text-[11px] text-slate">Released in milestones</p>
           </div>
-          <span className="mono text-[12px] font-semibold text-[var(--lp-ice)]">2/3</span>
+          <span className="mono text-[12px] font-semibold text-pact">2/3</span>
         </div>
       </div>
     </div>

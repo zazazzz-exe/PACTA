@@ -34,7 +34,7 @@ export function PaymentFlow() {
         <Reveal className="max-w-2xl">
           <Eyebrow>How money moves</Eyebrow>
           <h2 id="lp-flow-title" className="mt-4 text-[36px] font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[52px]">
-            Every payment. <span className="lp-grad-text">More confidence.</span>
+            Every payment. <span className="text-accent">More confidence.</span>
           </h2>
           <p className="mt-5 text-[17px] leading-relaxed text-slate">
             From everyday transfers to protected agreements, PACTA gives you more control over how money moves.
@@ -56,18 +56,18 @@ function Flow({ label, nodes, highlight = false }: { label: string; nodes: Node[
   const step = 0.45;
   return (
     <m.div
-      className={`lp-card rounded-card p-6 sm:p-8 ${highlight ? 'shadow-[0_0_0_1px_rgba(95,212,244,0.18),0_30px_70px_rgba(2,6,23,0.55)]' : 'shadow-card'}`}
+      className={`lp-card rounded-card p-6 sm:p-8 shadow-card ${highlight ? 'lp-flow-pact !border-pact-line/50' : ''}`}
       initial={reduce ? false : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={VIEWPORT}
       transition={{ duration: 0.6, ease: EASE }}
       onViewportEnter={() => setShown(true)}
     >
-      <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-accent">{label}</p>
+      <p className={`text-[13px] font-bold uppercase tracking-[0.14em] ${highlight ? 'text-pact' : 'text-accent'}`}>{label}</p>
       <ol className="mt-6 flex flex-col gap-4 md:flex-row md:items-stretch md:gap-0">
         {nodes.map((n, i) => (
           <li key={n.title} className="flex flex-col md:flex-1 md:flex-row md:items-center">
-            <FlowNode node={n} shown={shown} delay={i * step} />
+            <FlowNode node={n} shown={shown} delay={i * step} pact={highlight} />
             {i < nodes.length - 1 && <Connector shown={shown} delay={i * step + 0.2} />}
           </li>
         ))}
@@ -76,7 +76,7 @@ function Flow({ label, nodes, highlight = false }: { label: string; nodes: Node[
   );
 }
 
-function FlowNode({ node, shown, delay }: { node: Node; shown: boolean; delay: number }) {
+function FlowNode({ node, shown, delay, pact }: { node: Node; shown: boolean; delay: number; pact: boolean }) {
   const reduce = useReducedMotion();
   const Icon = node.icon;
   return (
@@ -85,9 +85,9 @@ function FlowNode({ node, shown, delay }: { node: Node; shown: boolean; delay: n
       animate={shown ? { opacity: 1, scale: 1 } : {}}
       transition={{ duration: 0.45, ease: EASE, delay }}
       whileHover={{ y: -3 }}
-      className="group flex flex-1 items-center gap-3 rounded-tile border border-hairline bg-white/[0.03] p-4 md:min-w-[150px] md:flex-col md:text-center"
+      className="group flex flex-1 items-center gap-3 rounded-tile border border-hairline bg-mist p-4 md:min-w-[150px] md:flex-col md:text-center"
     >
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-pill bg-accent-tint text-[var(--lp-ice)] transition group-hover:shadow-[0_0_20px_rgba(95,212,244,0.35)]">
+      <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-pill ${pact ? 'bg-pact text-on-pact' : 'bg-accent text-on-accent'}`}>
         <Icon size={22} aria-hidden />
       </span>
       <div className="min-w-0">
@@ -97,7 +97,7 @@ function FlowNode({ node, shown, delay }: { node: Node; shown: boolean; delay: n
           initial={reduce ? false : { opacity: 0, y: 6 }}
           animate={shown ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.35, ease: EASE, delay: delay + 0.3 }}
-          className="mt-2 inline-flex items-center gap-1.5 rounded-pill bg-mint-soft px-2.5 py-1 text-[12px] font-bold text-mint"
+          className={`mt-2 inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[12px] font-bold ${pact ? 'bg-pact-soft text-pact' : 'bg-mint-soft text-mint'}`}
         >
           <CheckCircle2 size={12} aria-hidden /> {node.status}
         </m.span>
@@ -125,7 +125,7 @@ function Connector({ shown, delay }: { shown: boolean; delay: number }) {
       {/* mobile: vertical line */}
       <div className="ml-10 flex h-6 items-center md:hidden" aria-hidden>
         <m.span
-          className="block h-full w-0.5 origin-top bg-gradient-to-b from-[var(--lp-electric)] to-[var(--lp-cyan)]"
+          className="block h-full w-0.5 origin-top lp-connector-line"
           initial={reduce ? false : { scaleY: 0 }}
           animate={shown ? { scaleY: 1 } : {}}
           transition={{ duration: 0.4, ease: EASE, delay }}

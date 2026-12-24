@@ -2,8 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 
 // Card surfaces (DESIGN §6.2). Radius 24px, 20px padding, soft shadow, no glow.
 // - glass (alias "surface"): the plain card surface with a hairline border.
-// - hero: the calm balance surface (dark #1B2033 -> #20284A, light #EEF1FF) with
-//         normal ink text. Only primary/secondary text may sit on it.
+// - hero: the calm balance surface with normal ink text. Only primary/secondary text may sit on it.
 export type CardVariant = 'glass' | 'surface' | 'hero';
 
 const variants: Record<CardVariant, string> = {

@@ -3,18 +3,19 @@
 @tailwind utilities;
 
 /* ===================================================================
-   PACTA wallet design tokens (2026-11-20, task "connected wallet UI"):
-   a premium card-first palette in dark (default) and light. Blue is PACTA's
-   identity: a deep navy-blue balance card, blue fills for primary actions, a
-   cyan accent for small highlights. Colors are RGB channels so Tailwind
-   opacity modifiers work (e.g. ring-accent/40).
+   PACTA brand tokens (2026-12 rebrand, docs/brand/BRAND.md): midnight navy,
+   white, electric blue and electric orange, in dark (default) and light.
+   Blue (--accent) is money and navigation. Orange (--pact) is Pacts and
+   protection, and nothing else. Colors are RGB channels so Tailwind opacity
+   modifiers work (e.g. ring-accent/40). Every color and glow in the UI comes
+   from this file.
    The theme is set on <html data-theme> by public/theme-init.js before first
    paint. Contrast pairs are enforced by scripts/check-contrast.ts (also run by
-   src/lib/contrast.test.ts). Where a spec value failed WCAG AA, the nearest
-   passing shade of the same hue is used and noted inline.
+   src/lib/contrast.test.ts).
    =================================================================== */
 :root,
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+.lp {
   color-scheme: dark;
 
   /* surfaces */
@@ -24,30 +25,32 @@
   --mist: 32 38 58;              /* #20263A elevated card */
   --hairline: rgb(41 47 66);     /* #292F42 */
   --hairline-strong: rgb(56 64 88);
-  --glow: rgba(79, 107, 255, 0.07); /* one faint top glow */
 
   /* text */
   --ink: 245 247 255;            /* #F5F7FF */
   --slate: 155 165 187;          /* #9BA5BB secondary */
   --fog: 136 146 169;            /* #8892A9 tertiary */
 
-  /* accent. The spec blue #4F6BFF carries white text at 4.3:1 (fails AA), so
-     fills use #4562F2 (4.9:1) and #4F6BFF stays for gradients and glows. */
-  --accent: 69 98 242;           /* #4562F2 fill */
+  /* electric blue: money actions, navigation, links, focus rings */
+  --accent: 69 98 242;           /* #4562F2 fill (white text 4.9:1) */
   --accent-deep: 58 85 224;      /* #3A55E0 fill hover/pressed */
   --accent-tint: 31 38 69;       /* #1F2645 = rgba(79,107,255,0.14) on card */
   --accent-text: 120 149 255;    /* #7895FF secondary blue */
   --accent-text-strong: 120 149 255;
   --on-accent: 255 255 255;      /* button text is white */
-  --cyan: 37 198 217;            /* #25C6D9 accent cyan: small highlights */
 
-  /* friendly pastels: icons and small chips only */
+  /* electric orange: Pacts and protection only. Text on the fill is dark
+     (white is 3:1), and orange text never sits on the balance card. */
+  --pact: 255 95 31;             /* #FF5F1F fill */
+  --pact-deep: 240 78 16;        /* #F04E10 fill hover/pressed */
+  --pact-text: 255 138 87;       /* #FF8A57 */
+  --pact-line: 255 95 31;        /* rings, bars, card edges, icons */
+  --pact-soft: rgba(255, 95, 31, 0.14);
+  --on-pact: 26 10 2;            /* #1A0A02 */
+
+  /* green: money received, general success */
   --mint: 40 201 139;            /* #28C98B success, received */
   --mint-soft: 25 51 53;
-  --apricot: 242 166 124;        /* #F2A67C celebration */
-  --apricot-soft: 54 47 51;
-  --lilac: 169 155 240;          /* #A99BF0 convert */
-  --lilac-soft: 43 45 67;
 
   /* states: amber warning, coral error */
   --deadline: 244 185 66;        /* #F4B942 */
@@ -60,12 +63,15 @@
   /* cards */
   --card-border: rgb(41 47 66);
   --glass: linear-gradient(rgb(23 27 39), rgb(23 27 39));
-  --balance-card: linear-gradient(140deg, #1C2550 0%, #161D3A 55%, #131829 100%); /* text on it: ink, slate, accent-text */
-  --balance-glow: radial-gradient(60% 70% at 100% 0%, rgba(79, 107, 255, 0.32), transparent 70%);
+  --balance-card: linear-gradient(140deg, #1A2140 0%, #171C33 55%, #151A2A 100%); /* text on it: ink, slate, accent-text */
   --balance-deco: rgba(120, 149, 255, 0.1);
   --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
-  --shadow-balance: 0 16px 40px rgba(8, 12, 40, 0.55), 0 0 0 1px rgba(120, 149, 255, 0.12);
+  --shadow-balance: 0 16px 40px rgba(6, 8, 16, 0.55);
+
+  /* glows: at most two per screen, one blue button and one orange Pact element */
+  --glow-blue: 0 0 20px rgba(69, 98, 242, 0.35);
+  --glow-pact: 0 0 20px rgba(255, 95, 31, 0.30);
 }
 
 :root[data-theme='light'] {
@@ -77,27 +83,27 @@
   --mist: 238 241 248;           /* #EEF1F8 raised well (spec elevated card is white) */
   --hairline: rgb(230 234 242);  /* #E6EAF2 */
   --hairline-strong: rgb(213 219 231);
-  --glow: rgba(79, 107, 255, 0);
 
   --ink: 23 28 43;               /* #171C2B */
   --slate: 95 104 126;           /* #5F687E secondary (spec #788197 is 3.9:1 on white, fails AA) */
   --fog: 100 109 131;            /* #646D83 tertiary */
 
-  --accent: 69 98 242;           /* #4562F2 fill (spec #4F6BFF fails AA with white text) */
+  --accent: 69 98 242;           /* #4562F2 fill */
   --accent-deep: 58 85 224;      /* #3A55E0 */
   --accent-tint: 232 237 255;    /* #E8EDFF */
   --accent-text: 58 85 224;      /* #3A55E0 */
   --accent-text-strong: 58 85 224;
   --on-accent: 255 255 255;
-  --cyan: 10 116 130;            /* #0A7482 (spec #25C6D9 is 2:1 on white) */
 
-  /* light pastels: a soft tile plus a deeper shade of the same hue for text */
+  --pact: 255 95 31;             /* #FF5F1F fill */
+  --pact-deep: 240 78 16;        /* #F04E10 */
+  --pact-text: 194 65 12;        /* #C2410C */
+  --pact-line: 219 69 8;         /* #DB4508 (#FF5F1F is under 3:1 on light surfaces) */
+  --pact-soft: #FFEDE3;
+  --on-pact: 26 10 2;
+
   --mint: 31 122 86;             /* #1F7A56 */
   --mint-soft: 216 245 233;
-  --apricot: 180 76 18;          /* #B44C12 */
-  --apricot-soft: 252 235 226;
-  --lilac: 104 80 229;           /* #6850E5 */
-  --lilac-soft: 236 233 252;
 
   --deadline: 143 99 18;         /* #8F6312 */
   --deadline-deep: 143 99 18;
@@ -109,60 +115,19 @@
   --card-border: rgb(230 234 242);
   --glass: linear-gradient(#FFFFFF, #FFFFFF);
   --balance-card: linear-gradient(140deg, #EEF2FF 0%, #E4EAFF 100%); /* text on it: ink, slate, accent-text */
-  --balance-glow: radial-gradient(60% 70% at 100% 0%, rgba(79, 107, 255, 0.16), transparent 70%);
   --balance-deco: rgba(69, 98, 242, 0.08);
   --shadow-card: 0 6px 20px rgba(23, 28, 43, 0.06);
   --shadow-pop: 0 10px 28px rgba(23, 28, 43, 0.1);
-  --shadow-balance: 0 12px 32px rgba(69, 98, 242, 0.14), 0 0 0 1px rgba(69, 98, 242, 0.1);
+  --shadow-balance: 0 12px 32px rgba(23, 28, 43, 0.08);
+
+  /* glows run at half strength in light mode */
+  --glow-blue: 0 0 20px rgba(69, 98, 242, 0.18);
+  --glow-pact: 0 0 20px rgba(255, 95, 31, 0.15);
 }
 
-/* Landing page exception (owner-approved 2026-11-20, CLAUDE.md "Landing page"):
-   the marketing page keeps PACTA's navy / electric-blue identity and is always
-   dark, regardless of the app theme. Scoped to .lp so app screens keep the calm
-   Midnight / Paper tokens. Checked by scripts/check-contrast.ts as "landing". */
+/* The landing page (.lp) is always dark: it takes the dark tokens above whatever
+   the app theme is, and paints its own background. */
 .lp {
-  color-scheme: dark;
-  --canvas: 6 10 28;             /* #060A1C midnight navy */
-  --paper: 13 22 56;             /* #0D1638 deep blue */
-  --mist: 20 33 79;              /* #14214F */
-  --hairline: rgba(160, 190, 255, 0.14);
-  --hairline-strong: rgba(160, 190, 255, 0.24);
-  --glow: rgba(61, 107, 255, 0.22);
-
-  --ink: 255 255 255;            /* white type */
-  --slate: 176 190 228;          /* #B0BEE4 */
-  --fog: 140 156 204;            /* #8C9CCC */
-
-  --accent: 53 99 245;           /* #3563F5 electric blue fill (white text 4.9:1) */
-  --accent-deep: 47 91 234;      /* #2F5BEA */
-  --accent-tint: 22 38 96;       /* #162660 */
-  --accent-text: 140 175 255;    /* #8CAFFF */
-  --accent-text-strong: 207 224 255; /* #CFE0FF icy blue */
-  --on-accent: 255 255 255;
-
-  --mint: 79 199 154;
-  --mint-soft: 18 46 58;
-  --apricot: 242 166 124;
-  --apricot-soft: 52 40 54;
-  --lilac: 169 155 240;
-  --lilac-soft: 34 36 84;
-  --deadline: 232 176 75;
-  --deadline-deep: 232 176 75;
-  --deadline-tint: 46 40 42;
-  --refund: 239 122 107;
-  --refund-deep: 239 122 107;
-  --refund-tint: 48 30 44;
-
-  --card-border: rgba(160, 190, 255, 0.16);
-  --shadow-card: 0 20px 50px rgba(2, 6, 23, 0.55);
-  --shadow-pop: 0 28px 70px rgba(2, 6, 23, 0.65);
-  --balance-card: linear-gradient(140deg, #18308F 0%, #0F2370 55%, #0B1640 100%);
-
-  /* landing-only accents */
-  --lp-electric: #3D6BFF;
-  --lp-ice: #CFE0FF;
-  --lp-cyan: #5FD4F4;
-
   background-color: rgb(var(--canvas));
   color: rgb(var(--ink));
 }
@@ -179,14 +144,14 @@
   --signal-amber: 232 176 75;
   --signal-red: 239 122 107;
 
-  --hero-panel: 27 32 51;        /* #1B2033 */
-  --hero-navy: 22 25 34;         /* #161922 footer */
-  --hero-gradient: var(--balance-card);
-  --btn-primary: linear-gradient(rgb(69 98 242), rgb(69 98 242)); /* solid #4562F2 */
-  /* glow budget: primary button, active nav, balance card and the Pact shield only; <= 0.25 opacity, <= 16px blur for shadows */
-  --btn-glow: 0 4px 16px rgba(79, 107, 255, 0.25);
-  --blue-bright: #4F6BFF;        /* spec blue: gradients and glows only */
-  --cyan-bright: #25C6D9;        /* spec cyan: gradients and glows only */
+  --footer: 22 25 34;            /* #161922 */
+
+  /* original token coins (components/TokenIcon), not issuer logos */
+  --coin-usdc: radial-gradient(circle at 30% 25%, #7895FF, #3A55E0);
+  --coin-xlm: radial-gradient(circle at 30% 25%, #4A5378, #1E2340);
+  --coin-eurc: radial-gradient(circle at 30% 25%, #5FD4F4, #0A7482);
+  --coin-shade: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+  --scrim: rgba(5, 6, 11, 0.6);
 
   /* radius */
   --radius-card: 24px;
@@ -204,6 +169,7 @@
 
 html {
   background-color: rgb(var(--canvas));
+  scroll-padding-bottom: 112px; /* a focused control never lands under the bottom nav */
 }
 body {
   min-height: 100vh;
@@ -211,9 +177,7 @@ body {
   font-family: var(--font-sans);
   font-size: 15px;
   -webkit-font-smoothing: antialiased;
-  background:
-    radial-gradient(ellipse 90% 360px at 50% -60px, var(--glow), transparent 70%) no-repeat,
-    rgb(var(--canvas));
+  background: rgb(var(--canvas));
 }
 
 /* Theme switch: 200ms crossfade via the View Transitions API (see lib/theme.ts). */
@@ -243,55 +207,7 @@ body {
   .animate-rise { animation: none !important; }
 }
 
-/* ---- Ambient motion (futuristic) ---- */
-
-/* Drifting aurora blobs behind content. */
-@keyframes drift-a {
-  0%   { transform: translate(-8%, -6%) scale(1); }
-  50%  { transform: translate(10%, 8%) scale(1.25); }
-  100% { transform: translate(-8%, -6%) scale(1); }
-}
-@keyframes drift-b {
-  0%   { transform: translate(6%, 10%) scale(1.15); }
-  50%  { transform: translate(-10%, -4%) scale(0.95); }
-  100% { transform: translate(6%, 10%) scale(1.15); }
-}
-@keyframes drift-c {
-  0%   { transform: translate(0, 0) scale(1); }
-  50%  { transform: translate(-12%, 10%) scale(1.2); }
-  100% { transform: translate(0, 0) scale(1); }
-}
-.blob {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(56px);
-  will-change: transform;
-}
-.blob-a { animation: drift-a 18s ease-in-out infinite; }
-.blob-b { animation: drift-b 24s ease-in-out infinite; }
-.blob-c { animation: drift-c 30s ease-in-out infinite; }
-
-/* Floating particles drifting up the screen (the "moving objects"). */
-@keyframes float-up {
-  0%   { transform: translateY(15vh); opacity: 0; }
-  12%  { opacity: 0.8; }
-  88%  { opacity: 0.8; }
-  100% { transform: translateY(-115vh); opacity: 0; }
-}
-.particle {
-  position: absolute;
-  bottom: -6vh;
-  border-radius: 9999px;
-  background: rgb(var(--accent));
-  will-change: transform, opacity;
-  animation: float-up linear infinite;
-}
-
-/* Proof panel: live-instrument effects. */
-@keyframes grid-pan { from { background-position: 0 0; } to { background-position: 24px 24px; } }
-@keyframes sheen-sweep { 0% { transform: translateY(-140%); } 100% { transform: translateY(360%); } }
-@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-
+/* Proof panel: a static instrument grid. */
 .proof-grid {
   position: absolute;
   inset: 0;
@@ -303,56 +219,6 @@ body {
   -webkit-mask-image: radial-gradient(circle at 25% 15%, black, transparent 78%);
   mask-image: radial-gradient(circle at 25% 15%, black, transparent 78%);
 }
-.proof-sheen {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 45%;
-  background: linear-gradient(to bottom, transparent, rgba(124, 155, 255, 0.12), transparent);
-  animation: sheen-sweep 4.5s ease-in-out infinite;
-}
-.pulse-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .blob-a, .blob-b, .blob-c, .proof-grid, .proof-sheen, .pulse-dot, .particle {
-    animation: none !important;
-  }
-  .proof-sheen, .particle { display: none; }
-}
-
-/* Landing hero phone preview — gentle float, glow, and drifting claim chips. */
-@keyframes phone-bob {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-12px) rotate(-0.4deg); }
-}
-@keyframes chip-bob-a {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-9px); }
-}
-@keyframes chip-bob-b {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(8px); }
-}
-.phone-float { animation: phone-bob 6s ease-in-out infinite; will-change: transform; }
-.chip-float-a { animation: chip-bob-a 4.5s ease-in-out infinite; will-change: transform; }
-.chip-float-b { animation: chip-bob-b 5.5s ease-in-out infinite 0.4s; will-change: transform; }
-.phone-glow {
-  background: radial-gradient(circle at 50% 42%, rgba(91, 134, 255, 0.32), transparent 62%);
-  filter: blur(20px);
-}
-
-/* Emerald backdrop panel the phone sits on (landing hero). */
-.phone-backdrop {
-  background:
-    radial-gradient(circle at 78% 12%, rgba(91, 134, 255, 0.34), transparent 50%),
-    radial-gradient(circle at 15% 88%, rgba(11, 15, 51, 0.6), transparent 55%),
-    linear-gradient(155deg, rgb(var(--accent)) 0%, rgb(var(--accent-deep)) 52%, rgb(var(--hero-panel)) 100%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .phone-float, .chip-float-a, .chip-float-b { animation: none !important; }
-}
-
 /* Dialog enter — backdrop + panel. */
 .dialog-backdrop { animation: dialog-fade-in 0.2s ease-out both; }
 .dialog-panel { animation: dialog-rise-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -368,91 +234,25 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .dialog-backdrop, .dialog-panel { animation: none !important; }
-  .btn-shimmer::after, .step-card-hover { animation: none !important; }
 }
-
-/* Primary button shimmer sweep. */
-.btn-shimmer { position: relative; overflow: hidden; }
-.btn-shimmer::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.22) 50%, transparent 62%);
-  transform: translateX(-120%);
-  animation: shimmer-sweep 3.5s ease-in-out infinite;
-}
-@keyframes shimmer-sweep {
-  0%, 65% { transform: translateX(-120%); }
-  100% { transform: translateX(120%); }
-}
-
-/* Step / feature cards — lift + glow on hover. */
-.step-card {
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, border-color 0.3s ease;
-}
-.step-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-pop);
-}
-
-/* Icon pop on card hover. */
-.icon-pop { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.group:hover .icon-pop { transform: scale(1.12) rotate(-4deg); }
 
 /* Allocation bar segment grow-in. */
 .bar-segment { transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
 
-/* Subtle mesh dot pattern for sections. */
-.mesh-dots {
-  background-image: radial-gradient(circle, rgb(var(--accent)) 1px, transparent 1px);
-  background-size: 24px 24px;
-  opacity: 0.07;
-}
+/* ---- Wallet microinteractions ---- */
 
-/* Status strip pulse for active cards. */
-@keyframes strip-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.65; }
+/* A Pact waiting for a release: its edge glow pulses slowly. The only pulsing
+   glow in the app; it holds still under prefers-reduced-motion. */
+@keyframes pact-wait { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.pact-glow-wait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--glow-pact);
+  pointer-events: none;
+  animation: pact-wait 3s ease-in-out infinite;
 }
-.strip-pulse { animation: strip-pulse 2.5s ease-in-out infinite; }
-
-/* Landing — green wash backgrounds (token-based). */
-.landing-hero-left {
-  background: linear-gradient(135deg, rgb(var(--accent-tint)) 0%, rgb(var(--canvas)) 45%, rgb(var(--accent-tint) / 0.85) 100%);
-}
-.landing-section-green {
-  background: linear-gradient(180deg, rgb(var(--accent-tint) / 0.55) 0%, rgb(var(--accent-tint)) 50%, rgb(var(--accent-tint) / 0.4) 100%);
-}
-.landing-section-mint {
-  background: linear-gradient(180deg, rgb(var(--accent-tint)) 0%, rgb(var(--canvas)) 100%);
-}
-.landing-hero-panel {
-  background: linear-gradient(145deg, rgb(var(--accent-deep)) 0%, rgb(var(--hero-panel)) 45%, rgb(var(--accent)) 100%);
-}
-
-/* ---- Calm motion: no decorative endless loops (loading indicators only) ---- */
-.blob, .particle, .proof-sheen { display: none !important; }
-.blob-a, .blob-b, .blob-c, .proof-grid, .pulse-dot, .phone-float,
-.chip-float-a, .chip-float-b, .strip-pulse, .btn-shimmer::after {
-  animation: none !important;
-}
-.btn-shimmer::after { display: none; }
-.phone-glow { opacity: 0.25; }
-.phone-backdrop, .landing-hero-panel { background: var(--balance-card) !important; }
-
-/* ---- Wallet microinteractions (2026-11-20 wallet UI task) ----
-   Lightweight and decorative only; all stop under prefers-reduced-motion. */
-@keyframes wallet-glow-drift {
-  0%, 100% { opacity: 0.85; transform: translate3d(0, 0, 0) scale(1); }
-  50% { opacity: 1; transform: translate3d(-4%, 3%, 0) scale(1.06); }
-}
-.wallet-balance-glow { animation: wallet-glow-drift 9s ease-in-out infinite; will-change: transform, opacity; }
-
-@keyframes wallet-shield-breathe {
-  0%, 100% { filter: drop-shadow(0 0 6px rgba(37, 198, 217, 0.25)); }
-  50% { filter: drop-shadow(0 0 14px rgba(37, 198, 217, 0.45)); }
-}
-.wallet-shield { animation: wallet-shield-breathe 4s ease-in-out infinite; }
 
 .wallet-lift { transition: transform 0.2s var(--ease-out-soft), box-shadow 0.2s ease, border-color 0.2s ease; }
 @media (hover: hover) {
@@ -460,11 +260,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wallet-balance-glow, .wallet-shield { animation: none !important; }
+  .pact-glow-wait::after { animation: none !important; }
   .wallet-lift:hover { transform: none; }
 }
 
-/* PACTA logo glow layers (components/PactaLogo). Static, so nothing to stop
-   under reduced motion. Softer on light surfaces. */
-:root[data-theme='light'] .pacta-logo-glow { opacity: 0.55; }
-:root[data-theme='light'] .pacta-logo-rim { opacity: 0.6; }
+/* First paint before React loads (index.html); replaced when the app mounts. */
+.splash { min-height: 100vh; display: grid; place-items: center; }
+.splash img { width: 88px; height: 88px; }

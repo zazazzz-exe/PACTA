@@ -1,6 +1,6 @@
 import { formatAmount } from '../lib/format';
 
-// Numbering is earned here (a real sequence). Flat segments; filled = accent,
+// Numbering is earned here (a real sequence). Flat segments; filled = orange,
 // empty = hairline-strong (DESIGN §6.5).
 export function MilestoneBar({
   released,
@@ -24,7 +24,7 @@ export function MilestoneBar({
           <div
             key={i}
             className={`flex-1 h-2 rounded-pill transition-colors duration-300 ${
-              i < released ? 'bg-accent' : 'bg-hairline-strong'
+              i < released ? 'bg-pact-line' : 'bg-hairline-strong'
             }`}
           />
         ))}

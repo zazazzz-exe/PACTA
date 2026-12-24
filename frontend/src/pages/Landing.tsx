@@ -18,10 +18,9 @@ import { LandingFooter } from './landing/LandingFooter';
 import { scrollToId } from './landing/parts';
 import './landing/landing.css';
 
-// Marketing landing page (task 16). An owner-approved exception to the calm app
-// design: PACTA's navy / electric-blue identity, always dark, with richer motion
-// (all of it stops under prefers-reduced-motion). Scoped by the .lp wrapper, so
-// app screens keep the Midnight / Paper tokens. Renders its own nav and footer;
+// Marketing landing page (task 16). Same brand tokens as the app, always dark
+// (the .lp wrapper), with richer motion (all of it stops under
+// prefers-reduced-motion). Renders its own nav and footer;
 // App hides the app header and footer on this route.
 export function Landing() {
   const { address, connect, connecting } = useWallet();
@@ -46,7 +45,7 @@ export function Landing() {
     <div className="lp min-h-screen">
       <LandingNav onConnect={onConnect} onHelp={() => start(landingSteps)} connecting={connecting} />
       <div id="lp-main">
-        <Hero onConnect={onConnect} onExplore={() => scrollToId('flow')} />
+        <Hero onConnect={onConnect} onPacts={() => scrollToId('pacts')} />
         <Marquee />
         <PaymentFlow />
         <PactShowcase onExplore={() => scrollToId('how')} />

@@ -7,7 +7,6 @@ import { THEME_STORAGE_KEY, resolveTheme, currentChoice, setThemeChoice } from '
 function installDom(prefersLight: boolean) {
   const store = new Map<string, string>();
   const attrs = new Map<string, string>();
-  const meta = { content: '', setAttribute: (_k: string, v: string) => (meta.content = v) };
   vi.stubGlobal('window', {
     localStorage: {
       getItem: (k: string) => store.get(k) ?? null,
@@ -19,10 +18,9 @@ function installDom(prefersLight: boolean) {
   });
   vi.stubGlobal('document', {
     documentElement: { setAttribute: (k: string, v: string) => void attrs.set(k, v) },
-    querySelector: () => meta,
   });
   vi.stubGlobal('CustomEvent', class {});
-  return { store, attrs, meta };
+  return { store, attrs };
 }
 
 describe('theme choice', () => {
@@ -36,11 +34,10 @@ describe('theme choice', () => {
   });
 
   it('saving a choice persists it per device and applies it', () => {
-    const { store, attrs, meta } = installDom(true);
+    const { store, attrs } = installDom(true);
     setThemeChoice('dark');
     expect(store.get(THEME_STORAGE_KEY)).toBe('dark');
     expect(attrs.get('data-theme')).toBe('dark');
-    expect(meta.content).toBe('#0D1018');
     expect(currentChoice()).toBe('dark');
   });
 
@@ -67,8 +64,12 @@ describe('public/theme-init.js (runs before React)', () => {
     expect(src).toContain(`'${THEME_STORAGE_KEY}'`);
     expect(src).toContain("prefers-color-scheme: light");
     expect(src).toMatch(/var theme = 'dark'/); // dark when nothing is saved and the OS has no light preference
-    expect(src).toContain("'#F4F6FC'");
-    expect(src).toContain("'#0D1018'");
+  });
+
+  it('keeps the browser bar brand navy in both themes', () => {
+    const html = readFileSync(fileURLToPath(new URL('../../index.html', import.meta.url)), 'utf8');
+    expect(html).toContain('<meta name="theme-color" content="#0D1018" />');
+    expect(src).not.toContain('theme-color');
   });
 
   it('is loaded from <head> before the app bundle, not inline (CSP)', () => {

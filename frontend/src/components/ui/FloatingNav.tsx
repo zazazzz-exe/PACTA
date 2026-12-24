@@ -5,8 +5,8 @@ import { tabForRoute } from '../../lib/tabForRoute';
 import { SPRING } from '../motion/MotionProvider';
 
 // Floating pill bottom nav (DESIGN §6.8): a frosted pill above the content and
-// the device's home indicator. The active item is an accent pill (with the one
-// allowed soft glow) that slides between items. Each tab is at least 44x44 and
+// the device's home indicator. The active item is a solid blue pill (no glow)
+// that slides between items. Each tab is at least 44x44 and
 // the current one carries aria-current. Pages reserve bottom space for it
 // (App main: NAV_SPACE) so no content sits under the nav.
 type TabName = 'home' | 'convert' | 'dashboard' | 'activity' | 'profile';
@@ -48,7 +48,7 @@ export function FloatingNav({ current }: { current: Route['name'] }) {
                 <m.span
                   layoutId="nav-active-pill"
                   transition={SPRING}
-                  className="absolute inset-0 rounded-pill bg-accent shadow-glow"
+                  className="absolute inset-0 rounded-pill bg-accent"
                   aria-hidden
                 />
               )}

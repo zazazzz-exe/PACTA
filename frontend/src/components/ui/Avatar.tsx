@@ -1,13 +1,13 @@
 import { initials as toInitials } from '../../lib/format';
 
 // Initials avatar (DESIGN §6.7). Its color is picked from the name (or address)
-// so the same person always gets the same friendly pastel. Decorative: the name
+// so the same person always gets the same tile. Only blue and neutral tiles:
+// orange would read as a Pact and green as money received. Decorative: the name
 // or address next to it carries the meaning, so it is hidden from screen readers.
-const TONES = [
+export const TONES = [
   'bg-accent-tint text-accent',
-  'bg-mint-soft text-mint',
-  'bg-apricot-soft text-apricot',
-  'bg-lilac-soft text-lilac',
+  'bg-mist text-ink ring-1 ring-inset ring-hairline-strong',
+  'bg-deep text-accent ring-1 ring-inset ring-hairline-strong',
 ] as const;
 
 const sizes = {

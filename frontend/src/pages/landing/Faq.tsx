@@ -45,7 +45,7 @@ export function Faq() {
         <Reveal>
           <Eyebrow>FAQ</Eyebrow>
           <h2 id="lp-faq-title" className="mt-4 text-[36px] font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[48px]">
-            Questions, <span className="lp-grad-text">answered.</span>
+            Questions, <span className="text-accent">answered.</span>
           </h2>
           <p className="mt-5 max-w-sm text-[16px] leading-relaxed text-slate">
             Straight answers about how PACTA moves and protects your money.
@@ -65,7 +65,7 @@ export function Faq() {
                     aria-expanded={isOpen}
                     aria-controls={panel}
                     onClick={() => setOpen(isOpen ? null : i)}
-                    className="flex min-h-[64px] w-full items-center justify-between gap-4 py-4 text-left text-[17px] font-bold text-ink transition hover:text-[var(--lp-ice)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--lp-cyan)]"
+                    className="flex min-h-[64px] w-full items-center justify-between gap-4 py-4 text-left text-[17px] font-bold text-ink transition hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-text"
                   >
                     {item.q}
                     <m.span animate={{ rotate: isOpen ? 45 : 0 }} transition={{ duration: DUR.ui, ease: EASE }} className="shrink-0 text-accent">

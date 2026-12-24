@@ -189,13 +189,13 @@ function TourOverlay({
             width: rect.width + PAD * 2,
             height: rect.height + PAD * 2,
             borderRadius: 14,
-            boxShadow: '0 0 0 9999px rgba(5,6,11,0.6)',
-            outline: '2px solid var(--color-accent)',
+            boxShadow: '0 0 0 9999px var(--scrim)',
+            outline: '2px solid rgb(var(--accent))',
           }}
           aria-hidden
         />
       ) : (
-        <div className="fixed inset-0 bg-ink/55" aria-hidden />
+        <div className="fixed inset-0 bg-scrim" aria-hidden />
       )}
 
       {/* Tooltip card */}

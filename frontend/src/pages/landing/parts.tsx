@@ -34,11 +34,11 @@ export function Reveal({
   );
 }
 
-// Large section label ("HOW IT WORKS") with an electric dot.
-export function Eyebrow({ children }: { children: ReactNode }) {
+// Large section label ("HOW IT WORKS"): blue, or orange for Pact sections.
+export function Eyebrow({ children, pact = false }: { children: ReactNode; pact?: boolean }) {
   return (
-    <p className="inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.18em] text-accent">
-      <span className="h-1.5 w-1.5 rounded-pill bg-[var(--lp-cyan)]" aria-hidden />
+    <p className={`inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.18em] ${pact ? 'text-pact' : 'text-accent'}`}>
+      <span className="h-1.5 w-1.5 rounded-pill bg-current" aria-hidden />
       {children}
     </p>
   );
@@ -46,7 +46,7 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 
 const ctaBase =
   'inline-flex h-14 items-center justify-center gap-2 rounded-pill px-7 text-[15px] font-bold transition ' +
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-cyan)] focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
 
 export function PrimaryCta({ children, onClick, className = '' }: { children: ReactNode; onClick: () => void; className?: string }) {
   return (
@@ -55,7 +55,23 @@ export function PrimaryCta({ children, onClick, className = '' }: { children: Re
       onClick={onClick}
       whileHover={{ y: -2 }}
       whileTap={{ scale: 0.96 }}
-      className={`${ctaBase} bg-accent text-on-accent shadow-[0_10px_30px_rgba(53,99,245,0.45)] hover:bg-accent-deep ${className}`}
+      className={`${ctaBase} bg-accent text-on-accent shadow-glow hover:bg-accent-deep ${className}`}
+    >
+      {children}
+    </m.button>
+  );
+}
+
+// The orange button: Pact and protection actions only. `glow` marks the one Pact
+// button on a screen that may carry the orange glow.
+export function PactCta({ children, onClick, glow = false, className = '' }: { children: ReactNode; onClick: () => void; glow?: boolean; className?: string }) {
+  return (
+    <m.button
+      type="button"
+      onClick={onClick}
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.96 }}
+      className={`${ctaBase} bg-pact text-on-pact hover:bg-pact-deep ${glow ? 'shadow-glow-pact' : ''} ${className}`}
     >
       {children}
     </m.button>
@@ -69,7 +85,7 @@ export function SecondaryCta({ children, onClick, className = '' }: { children: 
       onClick={onClick}
       whileHover={{ y: -2 }}
       whileTap={{ scale: 0.96 }}
-      className={`${ctaBase} lp-glass text-ink hover:bg-white/10 ${className}`}
+      className={`${ctaBase} border border-hairline-strong bg-paper text-ink hover:bg-mist ${className}`}
     >
       {children}
     </m.button>

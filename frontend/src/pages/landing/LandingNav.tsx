@@ -56,7 +56,7 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
         <button
           type="button"
           onClick={() => go('top')}
-          className="flex min-h-tap items-center gap-2.5 rounded-control focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-cyan)]"
+          className="flex min-h-tap items-center gap-2.5 rounded-control focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
         >
           <PactaLogo />
           <span className="text-[19px] font-bold tracking-tight text-ink">PACTA</span>
@@ -70,12 +70,12 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
                   type="button"
                   onClick={() => go(s.id)}
                   aria-current={active === s.id ? 'true' : undefined}
-                  className={`relative inline-flex min-h-tap items-center rounded-pill px-3.5 text-[14px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-cyan)] ${
+                  className={`relative inline-flex min-h-tap items-center rounded-pill px-3.5 text-[14px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text ${
                     active === s.id ? 'text-ink' : 'text-slate hover:text-ink'
                   }`}
                 >
                   {active === s.id && (
-                    <m.span layoutId="lp-nav-active" className="absolute inset-0 rounded-pill bg-white/[0.08]" aria-hidden />
+                    <m.span layoutId="lp-nav-active" className="absolute inset-0 rounded-pill bg-mist" aria-hidden />
                   )}
                   <span className="relative">{s.label}</span>
                 </button>
@@ -90,7 +90,7 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
             onClick={onHelp}
             aria-label="Take a tour"
             title="Take a tour"
-            className="grid h-11 w-11 place-items-center rounded-pill text-slate transition hover:bg-white/[0.08] hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-cyan)]"
+            className="grid h-11 w-11 place-items-center rounded-pill text-slate transition hover:bg-mist hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
           >
             <HelpCircle size={20} aria-hidden />
           </button>
@@ -99,7 +99,7 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
             onClick={onConnect}
             disabled={connecting}
             data-tour="connect"
-            className="hidden h-11 items-center gap-2 rounded-pill bg-accent px-4 text-[14px] font-bold text-on-accent transition hover:bg-accent-deep active:scale-[0.96] disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-cyan)] focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:inline-flex"
+            className="hidden h-11 items-center gap-2 rounded-pill bg-accent px-4 text-[14px] font-bold text-on-accent transition hover:bg-accent-deep active:scale-[0.96] disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:inline-flex"
           >
             <Wallet size={16} aria-hidden />
             {connecting ? 'Connecting' : 'Connect wallet'}
@@ -110,7 +110,7 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
             aria-expanded={open}
             aria-controls="lp-mobile-menu"
             aria-label={open ? 'Close menu' : 'Open menu'}
-            className="grid h-11 w-11 place-items-center rounded-pill text-ink transition hover:bg-white/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-cyan)] md:hidden"
+            className="grid h-11 w-11 place-items-center rounded-pill text-ink transition hover:bg-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text md:hidden"
           >
             {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
           </button>
@@ -135,8 +135,8 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
                     type="button"
                     onClick={() => go(s.id)}
                     aria-current={active === s.id ? 'true' : undefined}
-                    className={`flex min-h-tap w-full items-center rounded-control px-3 text-left text-[16px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-cyan)] ${
-                      active === s.id ? 'bg-white/[0.06] text-ink' : 'text-slate'
+                    className={`flex min-h-tap w-full items-center rounded-control px-3 text-left text-[16px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text ${
+                      active === s.id ? 'bg-mist text-ink' : 'text-slate'
                     }`}
                   >
                     {s.label}
@@ -150,7 +150,7 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
                     setOpen(false);
                     onConnect();
                   }}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-pill bg-accent text-[15px] font-bold text-on-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-cyan)]"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-pill bg-accent text-[15px] font-bold text-on-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
                 >
                   <Wallet size={16} aria-hidden />
                   Connect wallet

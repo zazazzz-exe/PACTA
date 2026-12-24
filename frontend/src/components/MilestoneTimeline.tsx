@@ -6,8 +6,8 @@ import { pactSteps, type State } from '../lib/pactSteps';
 import { EASE } from './motion/MotionProvider';
 
 const DOT: Record<State, string> = {
-  done: 'bg-mint-soft text-mint',
-  current: 'bg-accent text-on-accent shadow-glow',
+  done: 'bg-pact text-on-pact',
+  current: 'bg-paper text-pact-line ring-2 ring-inset ring-pact-line',
   todo: 'bg-mist text-fog',
   stopped: 'bg-refund-tint text-refund',
 };
@@ -28,7 +28,7 @@ export function MilestoneTimeline({ a }: { a: Agreement }) {
         <span aria-hidden className="absolute bottom-5 left-[17px] top-5 w-0.5 rounded-pill bg-mist" />
         <m.span
           aria-hidden
-          className="absolute left-[17px] top-5 w-0.5 origin-top rounded-pill bg-gradient-to-b from-mint to-accent"
+          className="absolute left-[17px] top-5 w-0.5 origin-top rounded-pill bg-pact-line"
           style={{ height: 'calc(100% - 40px)' }}
           initial={{ scaleY: 0 }}
           animate={{ scaleY: fill }}

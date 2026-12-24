@@ -2,13 +2,14 @@ import { CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
 import { useToasts, dismissToast, type ToastTone } from '../lib/notify';
 
 const toneStyle: Record<ToastTone, string> = {
-  success: 'border-accent/30 bg-accent-tint text-accent-deep',
+  success: 'border-mint/30 bg-mint-soft text-mint',
+  pact: 'border-pact-line/40 bg-paper text-pact',
   info: 'border-hairline bg-paper text-ink',
   warn: 'border-deadline/30 bg-deadline-tint text-deadline-deep',
 };
 
 function ToneIcon({ tone }: { tone: ToastTone }) {
-  if (tone === 'success') return <CheckCircle2 size={15} aria-hidden />;
+  if (tone === 'success' || tone === 'pact') return <CheckCircle2 size={15} aria-hidden />;
   if (tone === 'warn') return <AlertTriangle size={15} aria-hidden />;
   return <Info size={15} aria-hidden />;
 }
@@ -17,7 +18,7 @@ export function Toaster() {
   const toasts = useToasts();
   if (toasts.length === 0) return null;
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2" role="status" aria-live="polite">
+    <div className="fixed bottom-24 right-4 z-50 flex flex-col gap-2" role="status" aria-live="polite">
       {toasts.map((t) => (
         <div
           key={t.id}

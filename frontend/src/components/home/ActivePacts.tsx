@@ -13,7 +13,8 @@ import { PactShield } from './PactShield';
 // Open Pacts on Home: a horizontal row of Pact cards (title, counterparty,
 // agreement amount in the display currency plus the real token amount,
 // secured funds, a thin milestone bar, status and "View Pact"). A friendly
-// empty state otherwise. All figures come from the contract reads.
+// empty state otherwise. All figures come from the contract reads. The first
+// Pact waiting for a release carries the screen's one orange glow.
 export function ActivePacts({
   pacts,
   loading,
@@ -29,6 +30,7 @@ export function ActivePacts({
   onStart: () => void;
   onSeeAll: () => void;
 }) {
+  const waitingId = pacts.find((p) => p.phase === 'releasing')?.id;
   return (
     <section aria-labelledby="home-pacts">
       <SectionHeader id="home-pacts" title={t('pacts.title')} action={pacts.length ? { label: t('pacts.seeAll'), onClick: onSeeAll } : undefined} />
@@ -39,30 +41,25 @@ export function ActivePacts({
           ))}
         </div>
       ) : pacts.length === 0 ? (
-        <div className="relative isolate overflow-hidden rounded-card border border-card bg-paper p-5 shadow-card">
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -right-10 -top-10 -z-10 h-40 w-40 rounded-full"
-            style={{ background: 'radial-gradient(circle, rgba(79,107,255,0.16), transparent 70%)' }}
-          />
+        <div className="rounded-card border border-card bg-paper p-5 shadow-card">
           <div className="flex items-center gap-4">
-            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[20px] bg-accent-tint">
-              <PactShield size={40} glow={false} />
+            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[20px] bg-pact-soft">
+              <PactShield size={40} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-bold text-ink">{t('pacts.empty.title')}</p>
               <p className="mt-0.5 text-[13px] leading-snug text-slate">{t('pacts.empty.body')}</p>
             </div>
           </div>
-          <Button size="sm" className="mt-4 w-full sm:w-auto" onClick={onStart}>
+          <Button variant="pact" size="sm" className="mt-4 w-full sm:w-auto" onClick={onStart}>
             {t('pacts.empty.cta')}
           </Button>
         </div>
       ) : (
-        <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+        <ul className="-mx-4 -my-5 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-5 [scrollbar-width:none]">
           {pacts.map((p) => (
             <li key={String(p.id)} className="snap-start">
-              <PactCard pact={p} currency={currency} onOpen={() => onOpen(p.id)} />
+              <PactCard pact={p} currency={currency} glow={p.id === waitingId} onOpen={() => onOpen(p.id)} />
             </li>
           ))}
         </ul>
@@ -71,18 +68,17 @@ export function ActivePacts({
   );
 }
 
-type Tone = 'accent' | 'deadline' | 'mint';
+type Tone = 'pact' | 'deadline';
 const TONES: Record<Tone, string> = {
-  accent: 'bg-accent-tint text-accent',
+  pact: 'bg-pact-soft text-pact',
   deadline: 'bg-deadline-tint text-deadline-deep',
-  mint: 'bg-mint-soft text-mint',
 };
 
 export function pactStatus(p: PactSummary): { label: string; tone: Tone } {
   if (p.phase === 'awaitingBond') return { label: t('pacts.status.awaitingBond'), tone: 'deadline' };
   if (p.phase === 'awaitingDeposit') return { label: t('pacts.status.awaitingDeposit'), tone: 'deadline' };
-  if (p.phase === 'allReleased') return { label: t('pacts.status.released'), tone: 'mint' };
-  return { label: t('pacts.status.active'), tone: 'accent' };
+  if (p.phase === 'allReleased') return { label: t('pacts.status.released'), tone: 'pact' };
+  return { label: t('pacts.status.active'), tone: 'pact' };
 }
 
 export function StatusBadge({ label, tone }: { label: string; tone: Tone }) {
@@ -99,7 +95,7 @@ function fiatOf(base: bigint, code: string, currency: DisplayCurrency): string |
   return v === undefined ? null : formatFiat(v, currency);
 }
 
-function PactCard({ pact: p, currency, onOpen }: { pact: PactSummary; currency: DisplayCurrency; onOpen: () => void }) {
+function PactCard({ pact: p, currency, glow, onOpen }: { pact: PactSummary; currency: DisplayCurrency; glow: boolean; onOpen: () => void }) {
   const status = pactStatus(p);
   const total = formatBaseUnits(p.capital, p.tokenCode);
   const totalFiat = fiatOf(p.capital, p.tokenCode, currency);
@@ -110,7 +106,9 @@ function PactCard({ pact: p, currency, onOpen }: { pact: PactSummary; currency: 
       type="button"
       onClick={onOpen}
       whileTap={{ scale: 0.98 }}
-      className="wallet-lift flex w-[288px] flex-col gap-3 rounded-card border border-card bg-paper p-4 text-left shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className={`wallet-lift relative flex w-[288px] flex-col gap-3 rounded-card border bg-paper p-4 text-left shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+        glow ? 'pact-glow-wait border-pact-line/60' : 'border-card'
+      }`}
     >
       <div>
         <div className="flex items-center justify-between gap-2">
@@ -152,7 +150,7 @@ function PactCard({ pact: p, currency, onOpen }: { pact: PactSummary; currency: 
           aria-label={t('pacts.progress', { done: p.released, total: p.total })}
         >
           <m.div
-            className="h-full origin-left rounded-pill bg-gradient-to-r from-accent to-cyan"
+            className="h-full origin-left rounded-pill bg-pact-line"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: p.progress }}
             transition={{ duration: 0.6, ease: EASE, delay: 0.15 }}

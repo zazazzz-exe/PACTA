@@ -2,14 +2,14 @@ import { ShieldCheck, AlertTriangle, CheckCircle2, Minus, Sparkles, Loader2 } fr
 import type { RiskRead, RiskLevel } from '../lib/riskTypes';
 
 const levelStyle: Record<RiskLevel, { box: string; dot: string; label: string }> = {
-  low: { box: 'bg-accent-tint text-accent-deep', dot: 'bg-accent', label: 'Low risk' },
+  low: { box: 'bg-mint-soft text-mint', dot: 'bg-mint', label: 'Low risk' },
   moderate: { box: 'bg-mist text-slate', dot: 'bg-slate', label: 'Moderate' },
   elevated: { box: 'bg-deadline-tint text-deadline-deep', dot: 'bg-deadline', label: 'Elevated' },
   high: { box: 'bg-refund-tint text-refund-deep', dot: 'bg-refund', label: 'High risk' },
 };
 
 const toneIcon = {
-  positive: <CheckCircle2 size={15} className="text-accent shrink-0" aria-hidden />,
+  positive: <CheckCircle2 size={15} className="text-mint shrink-0" aria-hidden />,
   neutral: <Minus size={15} className="text-slate shrink-0" aria-hidden />,
   caution: <AlertTriangle size={15} className="text-deadline shrink-0" aria-hidden />,
 };
@@ -70,14 +70,14 @@ export function RiskLens({
       </ul>
 
       <div className="bg-mist rounded-control p-3 flex items-start gap-2 mb-3">
-        <ShieldCheck size={16} className="text-accent shrink-0 mt-0.5" aria-hidden />
+        <ShieldCheck size={16} className="text-pact-line shrink-0 mt-0.5" aria-hidden />
         <p className="text-[13px] text-ink">{read.recommendation}</p>
       </div>
 
       {onApply && (
         <button
           onClick={() => onApply(read.suggested_milestones, read.suggested_first_milestone_pct)}
-          className="w-full h-11 rounded-control bg-accent text-on-accent text-sm font-medium hover:bg-accent-deep active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          className="w-full h-11 rounded-control bg-pact-soft text-pact text-sm font-semibold hover:bg-pact hover:text-on-pact active:scale-[0.98] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
         >
           Apply suggested protection ({read.suggested_milestones} milestones)
         </button>

@@ -78,7 +78,7 @@ export function TraderProfile({ address }: { address: string }) {
         ) : rep ? (
           <div className="mt-5 grid grid-cols-3 gap-3">
             <Stat
-              icon={<CheckCircle2 size={16} className="text-accent" aria-hidden />}
+              icon={<CheckCircle2 size={16} className="text-pact-line" aria-hidden />}
               value={rep.completed}
               label="Completed"
             />

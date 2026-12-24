@@ -42,7 +42,7 @@ interface Pending {
   title: string;
   description: ReactNode;
   confirmLabel: string;
-  variant: 'primary' | 'danger';
+  variant: 'pact' | 'danger';
   fn: () => Promise<WriteResult<unknown>>;
 }
 
@@ -245,10 +245,10 @@ export function AgreementDetail({ id }: { id: bigint }) {
           <Reveal delay={60}>
           <div className="space-y-4">
           {txHash && (
-            <div className="rounded-control bg-accent-tint text-accent-deep p-3 text-[13px] flex items-center gap-2">
+            <div className="rounded-control bg-pact-soft text-pact p-3 text-[13px] flex items-center gap-2">
               <span>Done.</span>
               <a
-                className="mono underline hover:text-accent focus:outline-none"
+                className="mono underline hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 href={txExplorerUrl(txHash)}
                 target="_blank"
                 rel="noreferrer"
@@ -270,6 +270,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
               {/* Trader + Pending + not bonded -> Post bond */}
               {isTrader && a.status === Status.Pending && !a.bond_posted && (
                 <Button
+                  variant="pact"
                   className="w-full"
                   disabled={!!busy}
                   onClick={() =>
@@ -285,7 +286,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
                         </>
                       ),
                       confirmLabel: 'Post bond',
-                      variant: 'primary',
+                      variant: 'pact',
                       fn: () => postBond(address!, a.id),
                     })
                   }
@@ -297,6 +298,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
               {/* Investor + Pending + not deposited -> Deposit capital */}
               {isInvestor && a.status === Status.Pending && !a.capital_deposited && (
                 <Button
+                  variant="pact"
                   className="w-full"
                   disabled={!!busy}
                   onClick={() =>
@@ -311,7 +313,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
                         </>
                       ),
                       confirmLabel: 'Deposit',
-                      variant: 'primary',
+                      variant: 'pact',
                       fn: () => depositCapital(address!, a.id),
                     })
                   }
@@ -323,6 +325,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
               {/* Investor + Active + milestones remaining -> Release */}
               {isInvestor && a.status === Status.Active && !allReleased && (
                 <Button
+                  variant="pact"
                   className="w-full"
                   disabled={!!busy}
                   onClick={() =>
@@ -345,7 +348,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
                         </>
                       ),
                       confirmLabel: isFinalRelease ? 'Release and complete' : 'Release',
-                      variant: 'primary',
+                      variant: 'pact',
                       fn: () => releaseMilestone(address!, a.id),
                     })
                   }
@@ -470,7 +473,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
         title={pending?.title ?? ''}
         description={pending?.description}
         confirmLabel={pending?.confirmLabel ?? 'Confirm'}
-        variant={pending?.variant ?? 'primary'}
+        variant={pending?.variant ?? 'pact'}
         busy={!!busy}
         onConfirm={onConfirm}
         onCancel={() => !busy && setPending(null)}

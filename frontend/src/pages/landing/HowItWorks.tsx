@@ -18,7 +18,7 @@ export function HowItWorks() {
         <Reveal className="max-w-2xl">
           <Eyebrow>How it works</Eyebrow>
           <h2 id="lp-how-title" className="mt-4 text-[36px] font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[52px]">
-            Built for payments <span className="lp-grad-text">that matter.</span>
+            Built for payments <span className="text-accent">that matter.</span>
           </h2>
         </Reveal>
 
@@ -26,14 +26,14 @@ export function HowItWorks() {
           {/* desktop connecting line */}
           <m.span
             aria-hidden
-            className="absolute left-0 right-0 top-[30px] hidden h-0.5 origin-left bg-gradient-to-r from-[var(--lp-electric)] via-[var(--lp-cyan)] to-transparent md:block"
+            className="absolute left-0 right-0 top-[30px] hidden h-0.5 origin-left bg-accent/60 md:block"
             initial={reduce ? false : { scaleX: 0 }}
             whileInView={{ scaleX: 1 }}
             viewport={VIEWPORT}
             transition={{ duration: 1.2, ease: EASE }}
           />
           {/* mobile connecting line */}
-          <span aria-hidden className="absolute bottom-6 left-[29px] top-6 w-0.5 bg-gradient-to-b from-[var(--lp-electric)] to-[var(--lp-cyan)] md:hidden" />
+          <span aria-hidden className="absolute bottom-6 left-[29px] top-6 w-0.5 bg-accent/60 md:hidden" />
           {STEPS.map((s, i) => (
             <m.li
               key={s.n}
@@ -43,7 +43,7 @@ export function HowItWorks() {
               viewport={VIEWPORT}
               transition={{ duration: 0.55, ease: EASE, delay: i * 0.15 }}
             >
-              <span className="relative z-10 grid h-[60px] w-[60px] shrink-0 place-items-center rounded-pill border border-[rgba(95,212,244,0.35)] bg-canvas text-[18px] font-bold text-[var(--lp-ice)] shadow-[0_0_24px_rgba(53,99,245,0.35)]">
+              <span className="relative z-10 grid h-[60px] w-[60px] shrink-0 place-items-center rounded-pill border border-accent bg-canvas text-[18px] font-bold text-accent">
                 {s.n}
               </span>
               <div>

@@ -75,6 +75,7 @@ export function Home() {
     if (net.supportsPacts) void pacts.refresh();
   };
   const newPact = () => navigate('/create');
+  const showSetup = feesCovered && !loading && !error && needsSetup(balances, usdcIssuer);
 
   return (
     <>
@@ -93,7 +94,7 @@ export function Home() {
             <BalanceCard address={address} balances={balances} loading={loading} currency={currency} onCurrency={setCurrency} />
           </m.div>
 
-          {feesCovered && !loading && !error && address && needsSetup(balances, usdcIssuer) && (
+          {showSetup && (
             <m.div variants={item}>
               <SetupWalletCard address={address} onDone={refreshAll} />
             </m.div>
@@ -118,6 +119,7 @@ export function Home() {
               onConvert={() => navigate('/convert')}
               onNewPact={newPact}
               pactsAvailable={net.supportsPacts}
+              glowSend={!showSetup}
             />
           </m.div>
 
