@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { createHmac } from 'crypto';
 import { diditProvider } from './didit';
 
@@ -96,5 +96,56 @@ describe('diditProvider', () => {
     expect(a.webhookId).toMatch(/^[0-9a-f]{64}$/);
     expect(b.webhookId).toBe(a.webhookId); // a repeat is recognizable
     expect(c.webhookId).not.toBe(a.webhookId); // a new status is a new delivery
+  });
+});
+
+describe('diditProvider API calls', () => {
+  const reply = (status: number, body: unknown) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })));
+
+  beforeAll(() => {
+    process.env.DIDIT_API_KEY = 'test-key';
+    process.env.DIDIT_WORKFLOW_ID = 'test-workflow';
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.VERCEL_ENV;
+  });
+
+  it('names an empty credit balance in the error, without the provider text', async () => {
+    reply(400, { detail: "You don't have enough credits to perform this request." });
+    await expect(diditProvider.startVerification({ walletAddress: 'G' })).rejects.toThrow(/^didit_session_400:no_credits$/);
+  });
+
+  it('names a wrong workflow id', async () => {
+    reply(400, { workflow_id: ['Invalid workflow_id.'] });
+    await expect(diditProvider.startVerification({ walletAddress: 'G' })).rejects.toThrow(/^didit_session_400:workflow_id$/);
+  });
+
+  it('keeps a bare status code for anything else', async () => {
+    reply(401, { detail: 'nope' });
+    await expect(diditProvider.startVerification({ walletAddress: 'G' })).rejects.toThrow(/^didit_session_401$/);
+  });
+
+  it.each([
+    ['In Review', 'pending', 'in_review'],
+    ['In Progress', 'pending', 'not_finished'],
+    ['Not Started', 'pending', 'not_finished'],
+    ['Abandoned', 'pending', 'not_finished'],
+    ['Declined', 'rejected', 'declined'],
+    ['Expired', 'rejected', 'session_expired'],
+    ['Approved', 'verified', undefined],
+    ['APPROVED', 'verified', undefined],
+  ])('reads a %s decision as %s (%s)', async (status, outcome, reasonCode) => {
+    reply(200, { status, environment: 'live' });
+    const r = await diditProvider.getResult('s');
+    expect([r.outcome, r.reasonCode]).toEqual([outcome, reasonCode]);
+  });
+
+  it('never accepts a sandbox decision in production', async () => {
+    reply(200, { status: 'Approved', environment: 'sandbox' });
+    expect((await diditProvider.getResult('s')).outcome).toBe('verified'); // previews and dev
+    process.env.VERCEL_ENV = 'production';
+    await expect(diditProvider.getResult('s')).rejects.toThrow('didit_sandbox_in_production');
   });
 });

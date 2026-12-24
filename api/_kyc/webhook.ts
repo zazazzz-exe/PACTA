@@ -11,6 +11,8 @@ import { applyOutcome } from '../_lib/kyc/apply.js';
 // timestamp, and each signed delivery's digest (webhookId) is recorded in
 // kyc_webhook_seen. A repeat hits the primary key and is rejected with 409. If
 // applying the outcome fails, the record is removed so a genuine retry works.
+//
+// Didit waits 5 seconds for an answer, so independent database calls run together.
 
 const SEEN_RETENTION_MS = 60 * 60 * 1000; // well past the 5-minute freshness window
 
@@ -31,22 +33,26 @@ export async function handler(req: Request): Promise<Response> {
     let result;
     try {
       result = await provider.parseWebhook({ headers, rawBody });
-    } catch {
+    } catch (e) {
+      // Log which check failed (a fixed code). A parse error can quote the body, so
+      // anything that is not one of our codes is logged without its text.
+      const code = e instanceof Error && /^[a-z_]+$/.test(e.message) ? e.message : 'unreadable_webhook';
+      logError('kyc-webhook', new Error(code));
       return json({ error: 'invalid_signature' }, 401);
     }
 
     if (!result.webhookId) throw new Error('webhook_id_missing');
     const supa = db();
 
-    // Best-effort cleanup: stale deliveries are rejected by freshness anyway.
-    await supa
-      .from('kyc_webhook_seen')
-      .delete()
-      .lt('created_at', new Date(Date.now() - SEEN_RETENTION_MS).toISOString());
-
-    const seen = await supa
-      .from('kyc_webhook_seen')
-      .insert({ body_hash: result.webhookId, provider: provider.id });
+    const [seen, { data, error }] = await Promise.all([
+      supa.from('kyc_webhook_seen').insert({ body_hash: result.webhookId, provider: provider.id }),
+      supa.from('kyc_profile').select('wallet_address').eq('provider_ref', result.providerRef).maybeSingle(),
+      // Best-effort cleanup: stale deliveries are rejected by freshness anyway.
+      supa
+        .from('kyc_webhook_seen')
+        .delete()
+        .lt('created_at', new Date(Date.now() - SEEN_RETENTION_MS).toISOString()),
+    ]);
     if (seen.error) {
       if (seen.error.code === '23505') return json({ error: 'duplicate_webhook' }, 409);
       throw seen.error;
@@ -54,11 +60,6 @@ export async function handler(req: Request): Promise<Response> {
     const forget = () =>
       supa.from('kyc_webhook_seen').delete().eq('body_hash', result.webhookId as string);
 
-    const { data, error } = await supa
-      .from('kyc_profile')
-      .select('wallet_address')
-      .eq('provider_ref', result.providerRef)
-      .maybeSingle();
     if (error) {
       await forget();
       throw error;

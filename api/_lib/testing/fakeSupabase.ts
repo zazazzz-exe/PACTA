@@ -67,6 +67,10 @@ export function fakeSupabase(
         filters.push((r) => get(r, k) === v);
         return q;
       },
+      neq(k: string, v: unknown) {
+        filters.push((r) => get(r, k) !== v);
+        return q;
+      },
       is(k: string, v: null) {
         filters.push((r) => (r[k] ?? null) === v);
         return q;
@@ -133,6 +137,10 @@ export function fakeSupabase(
           return resolve({ error: null });
         }
         if (mode === 'update') {
+          const key = opts.unique?.[table];
+          if (key && patch[key] != null && rows(table).some((r) => !match(r) && r[key] === patch[key])) {
+            return resolve({ error: { message: 'duplicate key', code: '23505' } });
+          }
           rows(table).filter(match).forEach((r) => Object.assign(r, patch));
           return resolve({ error: null });
         }

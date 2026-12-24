@@ -45,8 +45,8 @@ export async function handler(req: Request): Promise<Response> {
       .from('kyc_event')
       .insert({ wallet_address: address, event_type: 'media_submitted', detail: { providerRef } });
 
-    await applyOutcome(supa, provider, address, providerRef, status);
-    return json({ status });
+    const applied = await applyOutcome(supa, provider, address, providerRef, status);
+    return json({ status: applied.outcome });
   } catch (e) {
     logError('kyc-submit-media', e);
     return json({ error: 'server_error' }, 500);

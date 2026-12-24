@@ -97,6 +97,7 @@ export function friendlyError(e: unknown): string {
     const status = Number(api[1]);
     if (status === 429) return 'Too many attempts. Please wait a few minutes and try again.';
     if (status === 401) return 'Your session expired. Reconnect your wallet and try again.';
+    if (status === 503) return 'Verification is not available right now. Please try again later.';
     if (status >= 500) return 'Verification is busy right now. Please try again in a moment.';
     return 'Something went wrong with verification. Please try again.';
   }

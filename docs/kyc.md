@@ -133,6 +133,10 @@ Server-only (Vercel env, or `.env` for `vercel dev`): `SUPABASE_URL`,
 `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_JWT_SECRET`, `KYC_HASH_SECRET`,
 `KYC_PROVIDER` (`mock`), `KYC_WEBHOOK_SECRET`. See `.env.example`.
 
+`node --env-file=.env scripts/kyc-doctor.ts --didit` reports which settings are
+present (never their values) and asks Didit, read-only, whether the workflow is
+published, there are credits for a check, and the webhook address and secret fit.
+
 ## Swapping in a real provider
 
 Implement the `KycProvider` interface in `api/_lib/kyc/<vendor>.ts`, register it
@@ -161,7 +165,10 @@ One-time setup in the **Didit Business Console** (https://business.didit.me):
    + Liveness / Face Match). Copy the **Workflow ID**.
 2. **Settings → API & Webhooks**: copy the **API key** and the **webhook secret**.
 3. Set the **webhook URL** to your deployed `https://<your-app>/api/kyc-webhook`
-   (Didit needs a public HTTPS URL — use your Vercel domain, not localhost).
+   (a public HTTPS URL, not localhost). Use the final address: Didit never follows
+   redirects, and `getpacta.app` redirects to `www.getpacta.app`.
+   Set `APP_URL` to the same final address (`https://www.getpacta.app`), because the
+   session cookie belongs to the exact host the user started on.
 4. Put these in your env and flip the provider:
    ```
    KYC_PROVIDER=didit
@@ -169,6 +176,24 @@ One-time setup in the **Didit Business Console** (https://business.didit.me):
    DIDIT_WORKFLOW_ID=...
    DIDIT_WEBHOOK_SECRET=...
    ```
+
+Keep credits on the account: with too few for one check, Didit refuses to create a
+session and users see "Verification is not available right now".
+
+Recovery and errors:
+- When the user returns, and whenever a waiting user opens `/verify` or presses
+  **Check again**, the app polls `/api/kyc-refresh` for about 20 seconds. It reads
+  the decision from Didit, so a lost webhook does not matter.
+- `kyc-refresh` and `kyc-status` return a PII-free `reason`: `not_finished`,
+  `in_review`, `declined`, `session_expired`, `document_expired` or
+  `id_already_used` (the ID already verifies another wallet). The texts are in
+  `frontend/src/lib/kycCopy.ts`.
+- In production a Didit **sandbox** session or webhook is refused
+  (`didit_sandbox_in_production`).
+- Log lines to look for: `didit_session_400:no_credits`,
+  `didit_session_400:workflow_id`, `didit_session_401` (API key),
+  `didit_decision_4xx`, `invalid_webhook_signature` (webhook secret),
+  `stale_webhook`, `kyc_provider_unset`.
 
 Notes:
 - The Didit API paths used are `POST /v3/session/` and

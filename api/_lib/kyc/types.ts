@@ -43,7 +43,7 @@ export interface ProviderResult {
   govIdNumber?: string;
   fullName?: string;
   livenessPassed?: boolean;
-  reasonCode?: string; // non-PII
+  reasonCode?: string; // non-PII: why it is pending or rejected (see lib/kycCopy.ts in the app)
   // Webhooks only: a stable digest of the SIGNED delivery content. The webhook
   // endpoint stores it and rejects repeats (replay protection). No PII.
   webhookId?: string;

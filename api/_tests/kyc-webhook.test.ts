@@ -77,6 +77,20 @@ describe('POST /api/kyc-webhook replay protection', () => {
     );
     expect(res.status).toBe(401);
     expect(fake.tables.kyc_webhook_seen ?? []).toHaveLength(0);
+    // The reason is logged, so a wrong secret is visible in the server logs.
+    expect(console.error).toHaveBeenCalledWith('[kyc-webhook] invalid_webhook_signature');
+  });
+
+  it('never logs the content of a body it cannot read', async () => {
+    const raw = '{"name":"Juan Dela Cruz"';
+    await handler(
+      new Request('https://pacta.test/api/kyc-webhook', {
+        method: 'POST',
+        headers: { 'x-kyc-signature': signWebhookBody(raw) },
+        body: raw,
+      }),
+    );
+    expect(console.error).toHaveBeenCalledWith('[kyc-webhook] unreadable_webhook');
   });
 
   it('fails closed in production with the mock provider', async () => {

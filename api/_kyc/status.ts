@@ -20,8 +20,22 @@ export async function handler(req: Request): Promise<Response> {
   try {
     const supa = db();
     const resolved = await resolveIdentity(supa, address);
+    // Why the last attempt failed, so reopening the page still explains it.
+    let reason: string | null = null;
+    if (resolved.status === 'rejected') {
+      const { data } = await supa
+        .from('kyc_event')
+        .select('detail')
+        .eq('wallet_address', address)
+        .eq('event_type', 'provider_result')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle<{ detail: { reason?: string } | null }>();
+      reason = data?.detail?.reason ?? null;
+    }
     return json({
       kycStatus: resolved.status,
+      reason,
       maskedName: resolved.maskedName,
       docType: resolved.docType,
       docCountry: resolved.docCountry,
