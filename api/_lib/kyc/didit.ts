@@ -10,6 +10,7 @@ import type {
   ProviderResult,
   WebhookRequest,
 } from './types.js';
+import { isProduction } from './index.js';
 
 // Didit (didit.me) provider — HOSTED flow. We create a verification session,
 // redirect the user to Didit's `url`, and receive the result via webhook and/or
@@ -28,20 +29,42 @@ function apiKey(): string {
   return k;
 }
 
-// Didit session status (case-sensitive) -> our outcome.
-function mapStatus(status: string): KycOutcome {
-  switch (status) {
-    case 'Approved':
-      return 'verified';
-    case 'Declined':
-    case 'Expired':
-    case 'Kyc Expired':
-      return 'rejected';
+// Didit session status -> our outcome, plus a PII-free reason the app can explain.
+function mapStatus(status: unknown): { outcome: KycOutcome; reasonCode?: string } {
+  switch (String(status).toLowerCase()) {
+    case 'approved':
+      return { outcome: 'verified' };
+    case 'declined':
+      return { outcome: 'rejected', reasonCode: 'declined' };
+    case 'expired':
+      return { outcome: 'rejected', reasonCode: 'session_expired' };
+    case 'kyc expired':
+      return { outcome: 'rejected', reasonCode: 'document_expired' };
+    case 'in review':
+      return { outcome: 'pending', reasonCode: 'in_review' };
     default:
-      // In Review, In Progress, Not Started, Awaiting User, Abandoned, Resubmitted
-      return 'pending';
+      // Not Started, In Progress, Awaiting User, Abandoned, Resubmitted
+      return { outcome: 'pending', reasonCode: 'not_finished' };
   }
 }
+
+// Didit's sandbox approves without checking anything, so a sandbox key or
+// workflow must never verify anyone on the live app.
+function refuseSandbox(d: Record<string, any>): void {
+  if (isProduction() && (d.environment === 'sandbox' || d.sandbox_scenario)) {
+    throw new Error('didit_sandbox_in_production');
+  }
+}
+
+// Turn a refused session into a fixed code for the logs. Didit's own text is
+// never passed on.
+async function sessionError(res: Response): Promise<Error> {
+  const body = await res.text().catch(() => '');
+  const why = /credits/i.test(body) ? ':no_credits' : /"workflow_id"/.test(body) ? ':workflow_id' : /callback|domain/i.test(body) ? ':callback' : '';
+  return new Error(`didit_session_${res.status}${why}`);
+}
+
+const TIMEOUT_MS = 10_000;
 
 function mapDocType(t?: string): DocType | undefined {
   const s = (t || '').toLowerCase();
@@ -64,7 +87,7 @@ function mapDecision(providerRef: string, d: Record<string, any>): ProviderResul
     undefined;
   return {
     providerRef,
-    outcome: mapStatus(d.status),
+    ...mapStatus(d.status),
     docType: mapDocType(idv.document_type),
     country: idv.issuing_state ?? idv.issuing_country ?? idv.issuing_country_code ?? undefined,
     docExpiry: idv.date_of_expiry ?? idv.expiration_date ?? undefined,
@@ -123,8 +146,9 @@ export const diditProvider: KycProvider = {
         vendor_data: input.walletAddress,
         callback: input.callbackUrl,
       }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!res.ok) throw new Error(`didit_session_${res.status}`);
+    if (!res.ok) throw await sessionError(res);
     const data = (await res.json()) as { session_id: string; url: string };
     return { providerRef: data.session_id, uploadMode: 'provider-hosted', url: data.url };
   },
@@ -137,9 +161,11 @@ export const diditProvider: KycProvider = {
   async getResult(providerRef: string): Promise<ProviderResult> {
     const res = await fetch(`${base()}/v3/session/${providerRef}/decision/`, {
       headers: { 'x-api-key': apiKey() },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`didit_decision_${res.status}`);
     const data = (await res.json()) as Record<string, any>;
+    refuseSandbox(data);
     return mapDecision(providerRef, data);
   },
 
@@ -167,10 +193,11 @@ export const diditProvider: KycProvider = {
     if (!Number.isFinite(ts) || ts <= 0 || Math.abs(Date.now() / 1000 - ts) > WEBHOOK_MAX_AGE_S) {
       throw new Error('stale_webhook');
     }
+    refuseSandbox(body);
 
     return {
       providerRef: body.session_id,
-      outcome: mapStatus(body.status),
+      ...mapStatus(body.status),
       // Replay defense, part 2: the endpoint stores this and rejects repeats.
       // Built only from fields every signature scheme covers.
       webhookId: sha256Hex(`didit:${simpleStr}`),

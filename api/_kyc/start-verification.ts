@@ -53,13 +53,21 @@ export async function handler(req: Request): Promise<Response> {
 
   try {
     const supa = db();
-    const origin = process.env.APP_URL || new URL(req.url).origin;
-    const start = await provider.startVerification({
-      walletAddress: address,
-      docType,
-      country,
-      callbackUrl: `${origin}/#/verify`,
-    });
+    const origin = (process.env.APP_URL || new URL(req.url).origin).trim().replace(/\/+$/, '');
+    let start;
+    try {
+      start = await provider.startVerification({
+        walletAddress: address,
+        docType,
+        country,
+        callbackUrl: `${origin}/#/verify`,
+      });
+    } catch (e) {
+      // The provider refused (credits, keys, workflow) or did not answer. Nothing
+      // was stored, so the user can simply try again.
+      logError('kyc-start-verification', e);
+      return json({ error: 'verification_unavailable' }, 503);
+    }
 
     const { error: consentErr } = await supa.from('kyc_consent').insert({
       wallet_address: address,
