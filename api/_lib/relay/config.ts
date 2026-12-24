@@ -34,7 +34,7 @@ export const ESCROW_FUNCTIONS = [
 
 // The passkey wallet factory (contracts/pacta-wallet-factory) on testnet, deployed
 // 2026-12-24 with scripts/deploy-wallet.sh.
-const TESTNET_WALLET_FACTORY = 'CAJTKOEYJVT2G7TAUGIGFX2J7OMDQVPRYUSQ6CBWGEQ7FTKZJHXVU2OF';
+const TESTNET_WALLET_FACTORY = 'CA7T6IFUAUPDVPQUMEVQD2EYRIAV3UN3WNGI5PO7NPFQMALM4FFPESXA';
 // The only factory call the relayer makes (its other functions are reads).
 export const WALLET_FACTORY_FUNCTION = 'create';
 
