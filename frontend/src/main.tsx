@@ -15,7 +15,7 @@ import App from './App';
 import { TourProvider } from './components/Tour';
 import { WalletContext, type WalletState } from './hooks/useWallet';
 import { connectWallet, getWalletNetworkPassphrase, getKit } from './lib/wallet';
-import { navigate } from './lib/router';
+import { navigate, parseHash } from './lib/router';
 import { proveOwnership, fetchKycStatus, type KycStatus } from './lib/kycClient';
 import { friendlyError } from './lib/errors';
 import { setActiveNetworkFromPassphrase, isSupportedNetwork } from './lib/activeNetwork';
@@ -65,7 +65,8 @@ function WalletProvider({ children }: { children: ReactNode }) {
       setActiveNetworkFromPassphrase(passphrase);
       setAddress(addr);
       setNetwork(passphrase);
-      navigate('/home');
+      // Someone who is verifying (or just came back from it) stays on that page.
+      if (parseHash().name !== 'verify') navigate('/home');
       // Prove wallet ownership for the KYC layer, then load status. A failure
       // here (backend not configured, or the user declines the signature) must
       // not break the connection: the app stays usable and only money actions

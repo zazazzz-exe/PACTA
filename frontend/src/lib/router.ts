@@ -14,8 +14,16 @@ export type Route =
   | { name: 'trader'; address: string }
   | { name: 'verify' };
 
+// The verification provider sends users back with ?verificationSessionId=... added
+// to the return URL. Depending on where it lands, the query sits before the hash,
+// inside it, or replaces it; all three must reach the verify page.
+export function isVerificationReturn(): boolean {
+  return `${window.location.search}${window.location.hash}`.includes('verificationSessionId=');
+}
+
 export function parseHash(): Route {
-  const h = window.location.hash.replace(/^#/, '');
+  const h = window.location.hash.replace(/^#/, '').split('?')[0];
+  if (!h && isVerificationReturn()) return { name: 'verify' };
   if (h.startsWith('/agreement/')) {
     const id = h.split('/')[2];
     if (id && /^\d+$/.test(id)) return { name: 'detail', id: BigInt(id) };

@@ -18,6 +18,12 @@ export type KycStatus =
   | 'rejected'
   | 'expired';
 
+// The server also reports 'erased' (data removed on request). For the app that is
+// simply a wallet that has not been verified.
+function toStatus(s: string): KycStatus {
+  return s === 'erased' ? 'unverified' : (s as KycStatus);
+}
+
 export type ProviderMode = 'capture' | 'hosted';
 
 // A wallet on the connected identity (Phase 4b linked identity).
@@ -29,6 +35,7 @@ export interface LinkedWallet {
 
 export interface KycStatusRead {
   kycStatus: KycStatus;
+  reason?: string | null; // why it is rejected (see kycCopy.ts)
   maskedName: string | null;
   docType: string | null;
   docCountry: string | null;
@@ -60,14 +67,15 @@ export async function proveOwnership(address: string): Promise<KycStatus> {
     '/api/kyc-verify-wallet',
     { address, nonce, signedMessage },
   );
-  return kycStatus;
+  return toStatus(kycStatus);
 }
 
 // Read current status using the existing session cookie.
 export async function fetchKycStatus(): Promise<KycStatusRead> {
   const res = await fetch('/api/kyc-status');
   if (!res.ok) throw new Error(`kyc-status ${res.status}`);
-  return res.json() as Promise<KycStatusRead>;
+  const read = (await res.json()) as KycStatusRead;
+  return { ...read, kycStatus: toStatus(read.kycStatus) };
 }
 
 // Record consent and start a provider verification session. Returns the ref the
@@ -84,9 +92,10 @@ export async function startVerification(input: {
 }
 
 // Sync the wallet's in-flight verification from the provider (for the hosted
-// flow, after the user returns). Returns the resolved status.
-export async function refreshFromProvider(): Promise<{ kycStatus: KycStatus }> {
-  return postJson('/api/kyc-refresh', {});
+// flow, after the user returns). Returns the resolved status and why.
+export async function refreshFromProvider(): Promise<{ kycStatus: KycStatus; reason: string | null }> {
+  const r = await postJson<{ kycStatus: string; reason?: string | null }>('/api/kyc-refresh', {});
+  return { kycStatus: toStatus(r.kycStatus), reason: r.reason ?? null };
 }
 
 // Stream the captured media to the provider (never stored).

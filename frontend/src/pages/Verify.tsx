@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ShieldCheck,
@@ -8,7 +8,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { useWallet } from '../hooks/useWallet';
-import { navigate } from '../lib/router';
+import { navigate, isVerificationReturn } from '../lib/router';
 import { friendlyError } from '../lib/errors';
 import {
   startVerification,
@@ -16,18 +16,19 @@ import {
   eraseKyc,
   fetchKycStatus,
   refreshFromProvider,
-  type KycStatus,
   type ProviderMode,
 } from '../lib/kycClient';
-
-const RETURN_KEY = 'pacta.kyc.return';
+import { pollResult, type KycResult } from '../lib/kycPoll';
+import { pendingMessage, rejectedMessage } from '../lib/kycCopy';
 import { Button } from '../components/Button';
 import { IdentityBadge } from '../components/kyc/IdentityBadge';
 import { ConsentStep } from '../components/kyc/ConsentStep';
 import { DocumentCapture } from '../components/kyc/DocumentCapture';
 import { LivenessCapture } from '../components/kyc/LivenessCapture';
 
-type Step = 'consent' | 'document' | 'liveness' | 'submitting' | 'result';
+const RETURN_KEY = 'pacta.kyc.return';
+
+type Step = 'consent' | 'document' | 'liveness' | 'submitting';
 
 const DOC_TYPES = [
   { id: 'national_id', label: 'National ID' },
@@ -42,57 +43,102 @@ export function Verify() {
   const [country, setCountry] = useState('PH');
   const [file, setFile] = useState<File | null>(null);
   const [selfie, setSelfie] = useState<Blob | null>(null);
-  const [resultStatus, setResultStatus] = useState<KycStatus | null>(null);
   const [providerMode, setProviderMode] = useState<ProviderMode | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // Did we just come back from the hosted provider (Didit)?
+  const [returning] = useState(() => !!sessionStorage.getItem(RETURN_KEY) || isVerificationReturn());
+  const [checking, setChecking] = useState(returning);
+  const [result, setResult] = useState<KycResult | null>(null);
+  const [restarting, setRestarting] = useState(false);
+  const run = useRef(0); // the current check; a newer one (or leaving) cancels it
+  const autoChecked = useRef<string | null>(null);
 
-  // On mount: learn the provider mode, and if we just returned from a hosted
-  // provider (Didit), sync the decision and show the result.
-  useEffect(() => {
-    let alive = true;
-    fetchKycStatus()
-      .then((s) => alive && setProviderMode(s.providerMode))
-      .catch(() => {});
-
-    if (sessionStorage.getItem(RETURN_KEY)) {
-      sessionStorage.removeItem(RETURN_KEY);
-      setStep('submitting');
-      refreshFromProvider()
-        .then((r) => alive && setResultStatus(r.kycStatus))
-        .catch(() => {})
-        .finally(async () => {
-          await refreshKyc();
-          if (alive) setStep('result');
-        });
+  // Ask the provider for the result, not only our own database, so a lost webhook
+  // cannot leave the user stuck. Works from the session cookie alone: after the
+  // round trip to Didit the wallet is not connected yet.
+  async function check() {
+    const id = ++run.current;
+    setChecking(true);
+    setRestarting(false);
+    setErr(null);
+    try {
+      const r = await pollResult(refreshFromProvider, { cancelled: () => run.current !== id });
+      if (run.current !== id) return;
+      setResult(r);
+      await refreshKyc();
+    } catch (e) {
+      if (run.current === id) setErr(friendlyError(e));
+    } finally {
+      if (run.current === id) {
+        setChecking(false);
+        setStep('consent');
+      }
     }
+  }
+
+  useEffect(() => {
+    if (returning) {
+      sessionStorage.removeItem(RETURN_KEY);
+      // Drop Didit's query so a reload or a disconnect does not count as a return.
+      window.history.replaceState(null, '', `${window.location.pathname}#/verify`);
+      void check();
+    }
+    // The browser's Back button can restore this page as it was while redirecting.
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) void check();
+    };
+    window.addEventListener('pageshow', onShow);
     return () => {
-      alive = false;
+      window.removeEventListener('pageshow', onShow);
+      run.current++;
+      autoChecked.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Once a wallet is connected: look for its result once if it is waiting for one,
+  // otherwise read the provider mode and why the last attempt failed.
+  useEffect(() => {
+    if (!address || kycLoading || checking) return;
+    if (kycStatus === 'pending') {
+      if (autoChecked.current === address) return;
+      autoChecked.current = address;
+      void check();
+      return;
+    }
+    let alive = true;
+    fetchKycStatus()
+      .then((s) => {
+        if (!alive) return;
+        setProviderMode(s.providerMode);
+        setResult({ kycStatus: s.kycStatus, reason: s.reason ?? null });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address, kycStatus, kycLoading]);
+
   // Consent accepted: hosted providers redirect out; capture providers continue
   // to the in-app document/liveness steps.
   async function onConsent() {
-    const mode = providerMode ?? (await fetchKycStatus().then((s) => s.providerMode).catch(() => 'capture' as ProviderMode));
-    setProviderMode(mode);
-    if (mode === 'hosted') {
-      setErr(null);
-      setStep('submitting');
-      try {
-        const res = await startVerification({});
-        if (res.url) {
-          sessionStorage.setItem(RETURN_KEY, '1');
-          window.location.href = res.url;
-          return;
-        }
-        setStep('document'); // fallback if no hosted url came back
-      } catch (e) {
-        setErr(friendlyError(e));
-        setStep('consent');
+    setErr(null);
+    setStep('submitting');
+    try {
+      const mode = providerMode ?? (await fetchKycStatus()).providerMode;
+      setProviderMode(mode);
+      if (mode === 'capture') {
+        setStep('document');
+        return;
       }
-    } else {
-      setStep('document');
+      const res = await startVerification({});
+      if (!res.url) throw new Error('/api/kyc-start-verification 503');
+      sessionStorage.setItem(RETURN_KEY, '1');
+      window.location.href = res.url;
+    } catch (e) {
+      setErr(friendlyError(e));
+      setStep('consent');
     }
   }
 
@@ -105,9 +151,10 @@ export function Verify() {
       if (file) fd.append('document', file, file.name);
       if (selfie) fd.append('selfie', selfie, 'selfie.jpg');
       const { status } = await submitMedia(providerRef, fd);
-      setResultStatus(status);
+      setResult({ kycStatus: status, reason: null });
+      setRestarting(false);
       await refreshKyc();
-      setStep('result');
+      setStep('consent');
     } catch (e) {
       setErr(friendlyError(e));
       setStep('document');
@@ -115,12 +162,16 @@ export function Verify() {
   }
 
   function restart() {
-    setResultStatus(null);
+    setRestarting(true);
     setErr(null);
     setFile(null);
     setSelfie(null);
     setStep('consent');
   }
+
+  // Without a connected wallet, only a result fetched just now can be shown.
+  const status = address ? kycStatus : result?.kycStatus;
+  const reason = result && result.kycStatus === status ? result.reason : null;
 
   return (
     <div className="mx-auto max-w-app">
@@ -136,16 +187,35 @@ export function Verify() {
       </div>
 
       <div className="rounded-card border border-hairline bg-paper p-6 shadow-card">
-        {!address ? (
-          <Disconnected onConnect={connect} />
-        ) : kycLoading ? (
+        {err && (
+          <p role="alert" className="mb-4 rounded-control bg-refund-tint p-3 text-[13px] text-refund">
+            {err}
+          </p>
+        )}
+        {checking ? (
+          <Centered>
+            <div role="status" className="text-center text-slate">
+              <Loader2 className="mx-auto animate-spin" size={20} aria-hidden />
+              <p className="mt-3 text-[14px]">Checking your result. This can take up to half a minute.</p>
+            </div>
+          </Centered>
+        ) : address && kycLoading ? (
           <Centered>
             <Loader2 className="animate-spin" size={20} aria-hidden />
           </Centered>
-        ) : kycStatus === 'verified' ? (
-          <Verified />
-        ) : kycStatus === 'pending' && step !== 'result' ? (
-          <Pending onRefresh={refreshKyc} loading={kycLoading} />
+        ) : status === 'verified' ? (
+          <Verified onConnect={address ? undefined : connect} />
+        ) : status === 'pending' && !restarting ? (
+          <Pending reason={reason} onCheck={() => void check()} onRestart={address ? restart : undefined} />
+        ) : status === 'rejected' && !restarting ? (
+          <Rejected reason={reason} onRetry={address ? restart : connect} connected={!!address} />
+        ) : !address ? (
+          <Disconnected onConnect={connect} text="Connect your wallet to verify your identity." />
+        ) : status === 'unknown' ? (
+          <Disconnected
+            onConnect={connect}
+            text="We could not confirm that this wallet is yours. Connect it again and approve the message it shows. It moves no funds."
+          />
         ) : step === 'consent' ? (
           <ConsentStep onAccept={onConsent} />
         ) : step === 'document' ? (
@@ -162,18 +232,15 @@ export function Verify() {
           <LivenessStep
             selfie={selfie}
             setSelfie={setSelfie}
-            err={err}
             onBack={() => setStep('document')}
             onSubmit={submit}
           />
-        ) : step === 'submitting' ? (
+        ) : (
           <Centered>
-            <div className="flex items-center gap-2 text-slate">
-              <Loader2 className="animate-spin" size={20} aria-hidden /> Verifying your identity
+            <div role="status" className="flex items-center gap-2 text-slate">
+              <Loader2 className="animate-spin" size={20} aria-hidden /> Starting your verification
             </div>
           </Centered>
-        ) : (
-          <Result status={resultStatus} onRetry={restart} onRefresh={refreshKyc} />
         )}
       </div>
 
@@ -298,13 +365,11 @@ function DocumentStep({
 function LivenessStep({
   selfie,
   setSelfie,
-  err,
   onBack,
   onSubmit,
 }: {
   selfie: Blob | null;
   setSelfie: (b: Blob | null) => void;
-  err: string | null;
   onBack: () => void;
   onSubmit: () => void;
 }) {
@@ -314,8 +379,6 @@ function LivenessStep({
       <p className="text-[13px] text-slate">Take a quick selfie so we can match it to your ID.</p>
 
       <LivenessCapture blob={selfie} onBlob={setSelfie} />
-
-      {err && <p className="text-[13px] text-refund">{err}</p>}
 
       <div className="flex gap-3">
         <Button variant="secondary" onClick={onBack}>
@@ -329,35 +392,31 @@ function LivenessStep({
   );
 }
 
-function Result({
-  status,
+function Rejected({
+  reason,
   onRetry,
-  onRefresh,
+  connected,
 }: {
-  status: KycStatus | null;
+  reason: string | null;
   onRetry: () => void;
-  onRefresh: () => Promise<void>;
+  connected: boolean;
 }) {
-  if (status === 'verified') return <Verified />;
-  if (status === 'pending') return <Pending onRefresh={onRefresh} loading={false} />;
+  const m = rejectedMessage(reason);
   return (
     <div className="text-center">
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-refund-tint text-refund">
         <AlertTriangle size={24} aria-hidden />
       </span>
-      <h2 className="mt-4 text-[16px] font-medium text-ink">Verification did not pass</h2>
-      <p className="mx-auto mt-1 max-w-xs text-[14px] text-slate">
-        We could not verify your identity from what was submitted. You can try again with a clearer
-        document.
-      </p>
+      <h2 className="mt-4 text-[16px] font-medium text-ink">{m.title}</h2>
+      <p className="mx-auto mt-1 max-w-xs text-[14px] text-slate">{m.body}</p>
       <Button className="mt-5" onClick={onRetry}>
-        Try again
+        {connected ? 'Try again' : 'Connect wallet'}
       </Button>
     </div>
   );
 }
 
-function Verified() {
+function Verified({ onConnect }: { onConnect?: () => void }) {
   return (
     <div className="text-center">
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-accent-tint text-accent">
@@ -367,45 +426,54 @@ function Verified() {
         You're verified <IdentityBadge status="verified" />
       </h2>
       <p className="mx-auto mt-1 max-w-xs text-[14px] text-slate">
-        Your wallet is verified. You can now create and fund agreements.
+        {onConnect
+          ? 'Connect your wallet again to create your first Pact.'
+          : 'Your wallet is verified. You can now create and fund Pacts.'}
       </p>
-      <Button className="mt-5" onClick={() => navigate('/dashboard')}>
-        Back to dashboard
+      <Button className="mt-5" onClick={onConnect ?? (() => navigate('/dashboard'))}>
+        {onConnect ? 'Connect wallet' : 'Back to dashboard'}
       </Button>
     </div>
   );
 }
 
-function Pending({ onRefresh, loading }: { onRefresh: () => Promise<void>; loading: boolean }) {
+function Pending({
+  reason,
+  onCheck,
+  onRestart,
+}: {
+  reason: string | null;
+  onCheck: () => void;
+  onRestart?: () => void;
+}) {
+  const m = pendingMessage(reason);
   return (
     <div className="text-center">
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-deadline-tint text-deadline-deep">
         <Clock size={24} aria-hidden />
       </span>
-      <h2 className="mt-4 text-[16px] font-medium text-ink">Verification under review</h2>
-      <p className="mx-auto mt-1 max-w-xs text-[14px] text-slate">
-        We are reviewing your documents. This usually clears in a moment.
-      </p>
-      <Button className="mt-5" disabled={loading} onClick={() => void onRefresh()}>
-        {loading ? (
-          <>
-            <Loader2 size={16} className="animate-spin" aria-hidden /> Checking
-          </>
-        ) : (
-          'Check status'
+      <h2 className="mt-4 text-[16px] font-medium text-ink">{m.title}</h2>
+      <p className="mx-auto mt-1 max-w-xs text-[14px] text-slate">{m.body}</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-3">
+        <Button onClick={onCheck}>Check again</Button>
+        {/* Only when nothing is being reviewed: starting again replaces the session. */}
+        {onRestart && reason === 'not_finished' && (
+          <Button variant="secondary" onClick={onRestart}>
+            Start again
+          </Button>
         )}
-      </Button>
+      </div>
     </div>
   );
 }
 
-function Disconnected({ onConnect }: { onConnect: () => void }) {
+function Disconnected({ onConnect, text }: { onConnect: () => void; text: string }) {
   return (
     <div className="text-center">
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-accent-tint text-accent">
         <ShieldCheck size={24} aria-hidden />
       </span>
-      <p className="mt-4 text-[14px] text-slate">Connect your wallet to verify your identity.</p>
+      <p className="mx-auto mt-4 max-w-xs text-[14px] text-slate">{text}</p>
       <Button className="mt-4" onClick={onConnect}>
         Connect wallet
       </Button>

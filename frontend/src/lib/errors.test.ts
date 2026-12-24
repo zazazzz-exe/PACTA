@@ -94,7 +94,8 @@ describe('friendlyError - escrow min duration and same party', () => {
 
 describe('friendlyError for verification API failures', () => {
   it('never shows the raw path or status code', () => {
-    for (const s of ['/api/kyc-start-verification 503', 'kyc-submit-media 500', 'kyc-status 502']) {
+    expect(friendlyError(new Error('/api/kyc-start-verification 503'))).toMatch(/not available right now/);
+    for (const s of ['kyc-submit-media 500', 'kyc-status 502']) {
       const msg = friendlyError(new Error(s));
       expect(msg).toBe('Verification is busy right now. Please try again in a moment.');
     }
