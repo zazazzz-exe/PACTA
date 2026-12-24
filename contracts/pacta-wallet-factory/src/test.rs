@@ -1,7 +1,8 @@
 extern crate std;
 
 use soroban_sdk::{
-    testutils::Events as _, vec, Address, Bytes, BytesN, Env, Error, Event as _, IntoVal, Map,
+    testutils::{Deployer as _, Events as _},
+    vec, Address, Bytes, BytesN, Env, Error, Event as _, IntoVal, Map,
     Symbol, Val, Vec,
 };
 use std::vec::Vec as StdVec;
@@ -129,4 +130,19 @@ fn the_compiled_wallet_checks_passkeys() {
     let challenge: [u8; 32] = hex(v.challenge).try_into().unwrap();
     assert_eq!(check(challenge), Ok(()));
     assert_eq!(check([0; 32]), Err(Ok(Error::from_contract_error(3)))); // WrongChallenge
+}
+
+// The wallet and factory code is shared by every wallet. Its rent is large, and the
+// project pays it, never the person who happens to create or use a wallet.
+#[test]
+fn users_never_pay_rent_for_the_shared_code() {
+    let (env, factory) = setup();
+    let (id, key) = passkey(&env, 1, 1);
+    let code_before = env.deployer().get_contract_code_ttl(&factory.address);
+    let wallet = factory.create(&id, &key);
+    assert_eq!(env.deployer().get_contract_code_ttl(&factory.address), code_before);
+    assert!(env.deployer().get_contract_code_ttl(&wallet) < crate::RENEW_BELOW);
+    // Their own small entries are renewed.
+    assert_eq!(env.deployer().get_contract_instance_ttl(&factory.address), crate::LIVE_FOR);
+    assert_eq!(env.deployer().get_contract_instance_ttl(&wallet), crate::LIVE_FOR);
 }

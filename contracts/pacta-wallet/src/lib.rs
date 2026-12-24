@@ -22,8 +22,8 @@ use soroban_sdk::{
 mod webauthn;
 
 const DAY_IN_LEDGERS: u32 = 17_280;
-/// Storage is renewed to 90 days whenever less than 60 days are left, so an active
-/// wallet pays rent about once a month.
+/// The wallet's entry is renewed to 90 days whenever less than 60 days are left, so an
+/// active wallet pays its own small rent about once a month.
 const LIVE_FOR: u32 = 90 * DAY_IN_LEDGERS;
 const RENEW_BELOW: u32 = 60 * DAY_IN_LEDGERS;
 
@@ -156,7 +156,7 @@ impl CustomAccountInterface for PactaWallet {
         let index = position(&signers, &signature.credential_id).ok_or(Error::UnknownSigner)?;
         let public_key = signers.get_unchecked(index).public_key;
         webauthn::verify(&env, &signature_payload, &public_key, &signature)?;
-        env.storage().instance().extend_ttl(RENEW_BELOW, LIVE_FOR);
+        renew(&env);
         Ok(())
     }
 }
@@ -173,7 +173,17 @@ fn load(env: &Env) -> Vec<Signer> {
 
 fn save(env: &Env, signers: &Vec<Signer>) {
     env.storage().instance().set(&DataKey::Signers, signers);
-    env.storage().instance().extend_ttl(RENEW_BELOW, LIVE_FOR);
+    renew(env);
+}
+
+// Renews this wallet's own entry only. The code is shared by every wallet and its rent
+// is large, so the project renews it (scripts/deploy-wallet.sh), not a user.
+fn renew(env: &Env) {
+    env.deployer().extend_ttl_for_contract_instance(
+        env.current_contract_address(),
+        RENEW_BELOW,
+        LIVE_FOR,
+    );
 }
 
 fn position(signers: &Vec<Signer>, credential_id: &Bytes) -> Option<u32> {

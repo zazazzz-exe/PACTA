@@ -62,7 +62,13 @@ impl PactaWalletFactory {
             }
             .publish(&env);
         }
-        env.storage().instance().extend_ttl(RENEW_BELOW, LIVE_FOR);
+        // Only the factory's own entry: whoever creates a wallet must not pay the rent
+        // for the shared code (scripts/deploy-wallet.sh renews it).
+        env.deployer().extend_ttl_for_contract_instance(
+            env.current_contract_address(),
+            RENEW_BELOW,
+            LIVE_FOR,
+        );
         wallet
     }
 

@@ -18,6 +18,7 @@ PASSPHRASE="Test SDF Network ; September 2015"
 DEPLOYER="${DEPLOYER:-deployer}"   # local stellar identity, pays the fees
 WASM_DIR="target/wasm32v1-none/release"
 EXPLORER="https://stellar.expert/explorer/testnet"
+CODE_LEDGERS=1555200               # 90 days
 
 NET=(--rpc-url "$RPC_URL" --network-passphrase "$PASSPHRASE")
 
@@ -51,6 +52,14 @@ echo "==> Deploying the factory to testnet"
 FACTORY_ID="$(stellar contract deploy --wasm "$WASM_DIR/pacta_wallet_factory.wasm" \
   --source-account "$DEPLOYER" "${NET[@]}" \
   -- --wallet_wasm "$WALLET_HASH" | tail -n 1)"
+
+# Every wallet shares this code, so the project pays its rent. The contracts renew
+# only their own small entries. Repeat before it runs out (docs/passkey-wallet.md).
+echo "==> Paying 90 days of rent for the shared code"
+for hash in "$WALLET_HASH" "$FACTORY_HASH"; do
+  stellar contract extend --wasm-hash "$hash" --durability persistent \
+    --ledgers-to-extend "$CODE_LEDGERS" --source-account "$DEPLOYER" "${NET[@]}"
+done
 
 cat <<OUT
 

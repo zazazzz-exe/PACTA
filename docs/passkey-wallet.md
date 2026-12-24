@@ -47,6 +47,23 @@ Creating the same wallet again returns the existing address and changes nothing.
 `POST /api/relay?action=create-wallet` with `{ credentialId, publicKey }` (base64url).
 See [fee-relayer.md](fee-relayer.md).
 
+## Rent
+Contracts on Stellar pay rent to stay in storage.
+- **Each wallet's own entry** is renewed to 90 days when the wallet is created or used
+  with less than 60 days left. It is small: hundredths of an XLM.
+- **The wallet and factory code** is shared by every wallet and costs about 13 XLM for
+  90 days at testnet prices on 2026-12-24. The project pays it, so no single user is
+  charged for everyone. The deploy script pays the first 90 days. Before they run out,
+  run this for both Wasm hashes:
+
+```
+stellar contract extend --wasm-hash <hash> --durability persistent \
+  --ledgers-to-extend 1555200 --source-account deployer --network testnet
+```
+
+If the code rent lapses, no funds are lost: the code is archived and must be restored
+before wallets work again.
+
 ## Known limits
 - **Lost passkeys:** without any passkey the wallet cannot be opened. Add a second
   one. A recovery method is still an open decision (PRD 22.8).
