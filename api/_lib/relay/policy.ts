@@ -7,7 +7,7 @@ import {
   type xdr,
   type OperationRecord,
 } from '@stellar/stellar-sdk';
-import { ESCROW_FUNCTIONS, type RelayConfig } from './config.js';
+import { ESCROW_FUNCTIONS, WALLET_FACTORY_FUNCTION, type RelayConfig } from './config.js';
 import { signedBy, resourceFee } from './xdrUtil.js';
 
 export { resourceFee };
@@ -17,6 +17,8 @@ export { resourceFee };
 //   - USDC transfers (classic payment, or the USDC contract's transfer)
 //   - wallet operations: XLM / USDC payments, XLM <-> USDC path payments,
 //     a USDC trustline
+//   - wallet setup: the passkey wallet factory's `create`, only in a transaction
+//     the relayer built itself (checkWalletSetup)
 // Everything else is refused before any fee is spent.
 
 export const MAX_OPS = 5;
@@ -115,4 +117,21 @@ export function checkUserTx(signedXdr: string, cfg: RelayConfig, nowSec = Math.f
     }
   }
   return { ok: true, tx, kind: 'classic', source, ops: names };
+}
+
+// Wallet setup is the one contract call the sponsor signs as the source, so it is
+// checked again after simulation, right before signing. No authorization entry is
+// allowed: the factory needs none, and one could borrow the sponsor's signature.
+export function checkWalletSetup(tx: Transaction, cfg: RelayConfig): string | null {
+  if (!cfg.sponsor || tx.source !== cfg.sponsor.publicKey()) return 'not_built_by_relayer';
+  const ops = tx.operations as OperationRecord[];
+  const op = ops[0];
+  if (ops.length !== 1 || op.type !== 'invokeHostFunction' || op.source) return 'op_not_allowed';
+  if (op.func.type !== 'hostFunctionTypeInvokeContract') return 'host_function_not_allowed';
+  const call = op.func.invokeContract;
+  if (Address.fromScAddress(call.contractAddress).toString() !== cfg.walletFactoryId) return 'call_not_allowed';
+  if (call.functionName.toString() !== WALLET_FACTORY_FUNCTION) return 'call_not_allowed';
+  if ((op.auth ?? []).length > 0) return 'auth_not_allowed';
+  if (resourceFee(tx) > BigInt(cfg.maxTxFee)) return 'resource_fee_too_high';
+  return null;
 }

@@ -10,8 +10,9 @@ import { db } from './_lib/db.js';
 import { clientIp, json, logError } from './_lib/http.js';
 import { readSession } from './_lib/session.js';
 import { hmacHex } from './_lib/kyc/hash.js';
-import { relayConfig, type RelayConfig } from './_lib/relay/config.js';
-import { checkUserTx, resourceFee } from './_lib/relay/policy.js';
+import { WALLET_FACTORY_FUNCTION, relayConfig, type RelayConfig } from './_lib/relay/config.js';
+import { checkUserTx, checkWalletSetup, resourceFee } from './_lib/relay/policy.js';
+import { buildCreateWallet, parsePasskey, walletAddress } from './_lib/relay/wallet.js';
 import { buildActivation, checkActivation, checkRestoreFootprint, buildRestore, type ActivationNeeds } from './_lib/relay/sponsor.js';
 import { checkLimits, logPending, logSettled, logLine, type RelayKind } from './_lib/relay/ledger.js';
 import { submitAndWait, type SubmitOutcome } from './_lib/relay/submit.js';
@@ -27,6 +28,7 @@ import { hex } from './_lib/relay/xdrUtil.js';
 //   POST ?action=activate          session: build the sponsored activation
 //   POST ?action=activate-submit   session: { xdr } the signed activation
 //   POST ?action=restore           { transactionData }  restore escrow storage
+//   POST ?action=create-wallet     { credentialId, publicKey }  create a passkey wallet
 
 const MAX_BODY = 64 * 1024;
 const MIN_INCLUSION = 200n; // stroops per operation the relayer bids
@@ -65,7 +67,7 @@ const XLM = (stroops: number | null | undefined) => (stroops == null ? null : st
 // Reserve against the caps, submit, settle the log. One path for every kind.
 async function sponsorAndSubmit(
   cfg: RelayConfig,
-  p: { tx: Transaction | ReturnType<typeof TransactionBuilder.buildFeeBumpTransaction>; innerHash: string; wallet: string; ipHash: string | null; kind: RelayKind; feeMax: number; reserves?: number; contract?: string; fn?: string; ops: string[] },
+  p: { tx: Transaction | ReturnType<typeof TransactionBuilder.buildFeeBumpTransaction>; innerHash: string; wallet: string; ipHash: string | null; kind: RelayKind; feeMax: number; reserves?: number; contract?: string; fn?: string; ops: string[]; reply?: Record<string, unknown> },
 ): Promise<Response> {
   const supa = db();
   const limits = await checkLimits(supa, cfg, { wallet: p.wallet, ipHash: p.ipHash, feeMax: p.feeMax, reserves: p.reserves, kind: p.kind });
@@ -84,8 +86,32 @@ async function sponsorAndSubmit(
   }
   await logSettled(supa, id, { status: out.status, hash: out.hash, feeCharged: out.feeCharged, error: out.error });
   logLine('submitted', { kind: p.kind, wallet: p.wallet, fn: p.fn, status: out.status, hash: out.hash, feeCharged: out.feeCharged, error: out.error });
-  const body = { status: out.status, hash: out.hash, feeChargedXlm: XLM(out.feeCharged), returnValue: out.returnValue ?? null, error: out.error ?? null };
+  const body = { status: out.status, hash: out.hash, feeChargedXlm: XLM(out.feeCharged), returnValue: out.returnValue ?? null, error: out.error ?? null, ...p.reply };
   return json(body, out.status === 'success' || out.status === 'pending' ? 200 : 422);
+}
+
+// Wrap a signed transaction in a fee bump the sponsor pays, bidding at least
+// MIN_INCLUSION per operation and never below what the inner transaction already
+// offers (the network requires that). Null when it would cost more than the cap.
+function feeBump(cfg: RelayConfig, inner: Transaction) {
+  const innerRate = (BigInt(inner.fee) - resourceFee(inner)) / BigInt(inner.operations.length);
+  const base = innerRate > MIN_INCLUSION ? innerRate : MIN_INCLUSION;
+  const tx = TransactionBuilder.buildFeeBumpTransaction(cfg.sponsor!, base.toString(), inner, cfg.passphrase);
+  const feeMax = Number(tx.fee);
+  if (feeMax > cfg.maxTxFee) return null;
+  tx.sign(cfg.sponsor!);
+  return { tx, feeMax };
+}
+
+async function contractExists(cfg: RelayConfig, id: string): Promise<boolean> {
+  const key = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(id).toScAddress(),
+      key: xdr.ScVal.scvLedgerKeyContractInstance(),
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  );
+  return (await server(cfg).getLedgerEntries(key)).entries.length > 0;
 }
 
 async function loadSponsor(cfg: RelayConfig): Promise<Account> {
@@ -133,9 +159,10 @@ export async function handler(req: Request): Promise<Response> {
         sponsor: cfg.enabled ? cfg.sponsor!.publicKey() : null,
         maxTxFeeXlm: XLM(cfg.maxTxFee),
         walletDailyCapXlm: XLM(cfg.walletDailyCap),
+        walletFactory: cfg.walletFactoryId,
       });
     }
-    if (req.method !== 'POST' || !['submit', 'activate', 'activate-submit', 'restore'].includes(action ?? '')) {
+    if (req.method !== 'POST' || !['submit', 'activate', 'activate-submit', 'restore', 'create-wallet'].includes(action ?? '')) {
       return json({ error: 'not_found' }, 404);
     }
     if (!cfg.enabled) return json({ error: 'relay_unavailable' }, 503);
@@ -151,22 +178,15 @@ export async function handler(req: Request): Promise<Response> {
         return json({ error: 'not_sponsored', reason: policy.reason }, 400);
       }
       const inner = policy.tx;
-      // Bid at least MIN_INCLUSION per op, and never below what the inner
-      // transaction already offers (the network requires that).
-      const ops = BigInt(inner.operations.length);
-      const innerRate = (BigInt(inner.fee) - resourceFee(inner)) / ops;
-      const base = innerRate > MIN_INCLUSION ? innerRate : MIN_INCLUSION;
-      const fb = TransactionBuilder.buildFeeBumpTransaction(cfg.sponsor!, base.toString(), inner, cfg.passphrase);
-      const feeMax = Number(fb.fee);
-      if (feeMax > cfg.maxTxFee) return json({ error: 'not_sponsored', reason: 'fee_too_high' }, 400);
-      fb.sign(cfg.sponsor!);
+      const fb = feeBump(cfg, inner);
+      if (!fb) return json({ error: 'not_sponsored', reason: 'fee_too_high' }, 400);
       return await sponsorAndSubmit(cfg, {
-        tx: fb,
+        tx: fb.tx,
         innerHash: hex(inner.hash()),
         wallet: policy.source,
         ipHash,
         kind: policy.kind,
-        feeMax,
+        feeMax: fb.feeMax,
         contract: policy.contract,
         fn: policy.fn,
         ops: policy.ops,
@@ -196,6 +216,42 @@ export async function handler(req: Request): Promise<Response> {
         kind: 'restore',
         feeMax: Number(tx.fee),
         ops: ['restoreFootprint'],
+      });
+    }
+
+    // No session: this is how a passkey user gets a wallet in the first place. The
+    // new-account limits (per IP and per day) apply, as for activations.
+    if (action === 'create-wallet') {
+      const passkey = parsePasskey(await readBody(req));
+      if (!passkey) return json({ error: 'bad_request' }, 400);
+      const address = walletAddress(cfg.walletFactoryId, passkey, cfg.passphrase);
+      if (await contractExists(cfg, address)) return json({ status: 'success', address, existing: true });
+
+      const draft = buildCreateWallet(await loadSponsor(cfg), passkey, cfg);
+      const sim = await server(cfg).simulateTransaction(draft);
+      if (!rpc.Api.isSimulationSuccess(sim)) throw new Error('create_wallet_simulation_failed');
+      // The factory must agree on the address before anything is paid or shown.
+      const created = sim.result?.retval;
+      if (created?.type !== 'scvAddress' || Address.fromScAddress(created.address).toString() !== address) {
+        throw new Error('create_wallet_address_mismatch');
+      }
+      const inner = rpc.assembleTransaction(draft, sim).build();
+      const refused = checkWalletSetup(inner, cfg);
+      if (refused) return json({ error: 'not_sponsored', reason: refused }, 400);
+      inner.sign(cfg.sponsor!);
+      const fb = feeBump(cfg, inner);
+      if (!fb) return json({ error: 'not_sponsored', reason: 'fee_too_high' }, 400);
+      return await sponsorAndSubmit(cfg, {
+        tx: fb.tx,
+        innerHash: hex(inner.hash()),
+        wallet: address,
+        ipHash,
+        kind: 'activation',
+        feeMax: fb.feeMax,
+        contract: cfg.walletFactoryId,
+        fn: WALLET_FACTORY_FUNCTION,
+        ops: ['invokeHostFunction'],
+        reply: { address, existing: false },
       });
     }
 

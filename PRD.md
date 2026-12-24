@@ -271,7 +271,7 @@ Pact metrics are readable directly from on-chain data (contract state + events).
 | CLI | **Stellar CLI v26.1+** | Installed as `stellar` (formerly `soroban`). |
 | Network | Stellar **testnet** | RPC `https://soroban-testnet.stellar.org`, passphrase `Test SDF Network ; September 2015`. |
 | Settlement asset | A SAC token (`Address`) | Contract is token-agnostic. **For the demo use the native XLM SAC** (frictionless — Friendbot pre-funds accounts). In production this is USDC's SAC. See §11.5. |
-| New crates (restructure) | `contracts/smart-wallet`, `contracts/paluwagan`, `contracts/zk-verifier` (planned) | Each in its own crate; never changes `pacta-escrow`. Each needs its own tests and an independent audit before mainnet. |
+| New crates (restructure) | `contracts/pacta-wallet` and its factory `contracts/pacta-wallet-factory`, `contracts/paluwagan`, `contracts/zk-verifier` (planned) | Each in its own crate; never changes `pacta-escrow`. Each needs its own tests and an independent audit before mainnet. |
 
 > **SDK version directive for Claude Code:** Initialize with the latest `soroban-sdk` that compiles on the installed toolchain. Prefer v26. The reference implementation in §8 uses only stable APIs (`env.register`, `token::Client`, `require_auth`, persistent storage, events) that are present across v22–v26. If a v26 API differs, adapt minimally and keep behavior identical.
 
