@@ -38,9 +38,28 @@ Code: `api/relay.ts` and `api/_lib/relay/`; frontend `lib/relay.ts`, used by
 - Normal contract calls already pay their rent and TTL extensions inside the
   resource fee, which the fee bump covers.
 
+## Passkey wallet setup
+
+`POST /api/relay?action=create-wallet` with `{ credentialId, publicKey }` (base64url)
+creates a passkey wallet ([passkey-wallet.md](passkey-wallet.md)) and returns its
+address. No session is needed, because a new user has no wallet to sign in with.
+
+- A passkey user has no Stellar account that could sign a transaction, so the relayer
+  builds the factory's `create` call itself, with the sponsor as the source, and
+  submits it in a fee bump.
+- Before signing, it checks the simulated transaction: exactly one call, to our
+  factory's `create`, with no authorization entries, under the fee cap, and with the
+  factory returning the expected address.
+- The public key must be a valid P-256 point.
+- It counts as a new account: `RELAYER_ACTIVATIONS_PER_DAY` and
+  `RELAYER_ACTIVATIONS_PER_IP_PER_DAY` apply.
+- An existing wallet is returned without paying for anything.
+- User-signed transactions cannot call the factory through `submit`.
+
 ## Allowlist
 
 Sponsored:
+- wallet setup: the passkey wallet factory's `create`, only as described above
 - escrow write calls: `create_agreement`, `post_bond`, `deposit_capital`,
   `release_milestone`, `complete`, `emergency_refund`, `cancel`, `reclaim_bond`;
   their authorization trees may only call those and the USDC/XLM `transfer`
