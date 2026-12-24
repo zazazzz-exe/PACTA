@@ -1,0 +1,17 @@
+[package]
+name = "pacta-wallet"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "26"
+
+[dev-dependencies]
+soroban-sdk = { version = "26", features = ["testutils"] }
+p256 = { version = "0.13", features = ["ecdsa"] }
+sha2 = "0.10"
