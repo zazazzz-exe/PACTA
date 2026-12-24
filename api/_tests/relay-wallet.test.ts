@@ -176,7 +176,6 @@ describe('policy', () => {
     expect(checkWalletSetup(sponsorTx(FACTORY, 'wallet_wasm'), cfg())).toBe('call_not_allowed');
     const user = Keypair.fromRawEd25519Seed(Buffer.alloc(32, 61)).publicKey();
     expect(checkWalletSetup(sponsorTx(FACTORY, 'create', user), cfg())).toBe('not_built_by_relayer');
-    expect(checkWalletSetup(ok, { ...cfg(), walletFactoryId: null })).toBe('no_wallet_factory');
   });
 
   it('does not let a user transaction use it to skip the new-wallet limits', () => {

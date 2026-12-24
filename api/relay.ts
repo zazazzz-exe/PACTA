@@ -222,7 +222,6 @@ export async function handler(req: Request): Promise<Response> {
     // No session: this is how a passkey user gets a wallet in the first place. The
     // new-account limits (per IP and per day) apply, as for activations.
     if (action === 'create-wallet') {
-      if (!cfg.walletFactoryId) return json({ error: 'relay_unavailable', reason: 'no_wallet_factory' }, 503);
       const passkey = parsePasskey(await readBody(req));
       if (!passkey) return json({ error: 'bad_request' }, 400);
       const address = walletAddress(cfg.walletFactoryId, passkey, cfg.passphrase);

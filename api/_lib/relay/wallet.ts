@@ -71,7 +71,7 @@ export function buildCreateWallet(sponsorAccount: Account, p: NewPasskey, cfg: R
   return new TransactionBuilder(sponsorAccount, { fee: BASE_FEE, networkPassphrase: cfg.passphrase })
     .addOperation(
       Operation.invokeContractFunction({
-        contract: cfg.walletFactoryId!,
+        contract: cfg.walletFactoryId,
         function: WALLET_FACTORY_FUNCTION,
         args: [xdr.ScVal.scvBytes(p.credentialId), xdr.ScVal.scvBytes(p.publicKey)],
       }),

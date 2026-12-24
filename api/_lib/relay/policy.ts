@@ -123,7 +123,6 @@ export function checkUserTx(signedXdr: string, cfg: RelayConfig, nowSec = Math.f
 // checked again after simulation, right before signing. No authorization entry is
 // allowed: the factory needs none, and one could borrow the sponsor's signature.
 export function checkWalletSetup(tx: Transaction, cfg: RelayConfig): string | null {
-  if (!cfg.walletFactoryId) return 'no_wallet_factory';
   if (!cfg.sponsor || tx.source !== cfg.sponsor.publicKey()) return 'not_built_by_relayer';
   const ops = tx.operations as OperationRecord[];
   const op = ops[0];

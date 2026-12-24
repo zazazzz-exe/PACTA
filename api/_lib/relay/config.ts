@@ -32,9 +32,9 @@ export const ESCROW_FUNCTIONS = [
   'reclaim_bond',
 ] as const;
 
-// The passkey wallet factory (contracts/pacta-wallet-factory) on testnet. Empty until
-// it is deployed: wallet creation is then off and everything else still works.
-const TESTNET_WALLET_FACTORY = '';
+// The passkey wallet factory (contracts/pacta-wallet-factory) on testnet, deployed
+// 2026-12-24 with scripts/deploy-wallet.sh.
+const TESTNET_WALLET_FACTORY = 'CAJTKOEYJVT2G7TAUGIGFX2J7OMDQVPRYUSQ6CBWGEQ7FTKZJHXVU2OF';
 // The only factory call the relayer makes (its other functions are reads).
 export const WALLET_FACTORY_FUNCTION = 'create';
 
@@ -46,7 +46,7 @@ export interface RelayConfig {
   rpcUrl: string;
   passphrase: string;
   escrowId: string;
-  walletFactoryId: string | null;
+  walletFactoryId: string;
   usdc: Asset;
   usdcSac: string;
   xlmSac: string;
@@ -84,7 +84,7 @@ export function relayConfig(env: Record<string, string | undefined> = process.en
     rpcUrl: env.RELAYER_RPC_URL || TESTNET_RPC,
     passphrase: RELAY_PASSPHRASE,
     escrowId: env.RELAYER_ESCROW_CONTRACT_ID || TESTNET_ESCROW,
-    walletFactoryId: env.RELAYER_WALLET_FACTORY_ID || TESTNET_WALLET_FACTORY || null,
+    walletFactoryId: env.RELAYER_WALLET_FACTORY_ID || TESTNET_WALLET_FACTORY,
     usdc,
     usdcSac: usdc.contractId(RELAY_PASSPHRASE),
     xlmSac: Asset.native().contractId(RELAY_PASSPHRASE),
