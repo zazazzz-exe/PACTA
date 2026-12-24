@@ -26,11 +26,12 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
+      # Before the tests: the wallet factory's tests deploy the compiled wallet.
+      - name: Build contracts to wasm
+        run: cargo build --release --target wasm32v1-none --workspace
+
       - name: Run contract tests
         run: cargo test --workspace
-
-      - name: Build contract to wasm
-        run: cargo build --release --target wasm32v1-none -p pacta-escrow
 
   frontend:
     name: Frontend (type-check + build)
