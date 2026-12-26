@@ -1,17 +1,17 @@
 import { useActiveNetwork } from '../../lib/activeNetwork';
 import { SECTIONS } from './LandingNav';
-import { scrollToId } from './parts';
+import { REPO_URL } from './content';
+import { SectionLink } from './parts';
 import { PactaLogo } from '../../components/PactaLogo';
 
-// §L: footer. Pages that do not exist yet (docs, support, privacy, terms) are
+// Footer. Pages that do not exist yet (docs, support, privacy, terms) are
 // shown as "coming soon" text rather than dead links.
 const SOON = ['Documentation', 'Support', 'Privacy Policy', 'Terms of Service'];
 
 export function LandingFooter() {
   const net = useActiveNetwork();
-  const product = SECTIONS.filter((s) => s.id !== 'top');
   return (
-    <footer className="border-t border-hairline px-5 pb-10 pt-16">
+    <footer className="border-t border-hairline px-5 pb-28 pt-16 sm:pb-10">
       <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2.5">
@@ -29,25 +29,34 @@ export function LandingFooter() {
         </div>
 
         <nav aria-label="Product">
-          <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-ink">Product</p>
+          <p className="text-[15px] font-bold text-ink">Product</p>
           <ul className="mt-3">
-            {product.map((s) => (
+            {SECTIONS.map((s) => (
               <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => scrollToId(s.id)}
+                <SectionLink
+                  to={s.id}
                   className="inline-flex min-h-tap min-w-tap items-center text-[14px] text-slate transition hover:text-ink focus:outline-none focus-visible:underline"
                 >
                   {s.label}
-                </button>
+                </SectionLink>
               </li>
             ))}
           </ul>
         </nav>
 
         <div>
-          <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-ink">Resources</p>
+          <p className="text-[15px] font-bold text-ink">Resources</p>
           <ul className="mt-3 space-y-3">
+            <li>
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-tap items-center text-[14px] text-accent hover:underline focus:outline-none focus-visible:underline"
+              >
+                Source code on GitHub
+              </a>
+            </li>
             {SOON.map((label) => (
               <li key={label} className="text-[14px] text-slate">
                 {label} <span className="text-[12px] text-fog">(coming soon)</span>
@@ -57,7 +66,7 @@ export function LandingFooter() {
         </div>
 
         <div>
-          <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-ink">Network</p>
+          <p className="text-[15px] font-bold text-ink">Network</p>
           <ul className="mt-3 space-y-3 text-[14px] text-slate">
             <li>Connected network: {net.label}</li>
             <li>
@@ -77,6 +86,11 @@ export function LandingFooter() {
         <p>© 2026 PACTA. Trust, written in code.</p>
         <p>PACTA does not hold your keys or funds.</p>
       </div>
+      {/* Wording from the Stellar brand policy (stellar.org/brand-policy). Keep it. */}
+      <p className="mx-auto mt-4 max-w-6xl text-[13px] leading-relaxed text-fog">
+        PACTA is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation.
+        &quot;Stellar&quot; is a trademark of the Stellar Development Foundation. All rights reserved.
+      </p>
     </footer>
   );
 }

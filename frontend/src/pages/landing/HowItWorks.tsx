@@ -1,58 +1,72 @@
-import { m, useReducedMotion } from 'framer-motion';
-import { EASE } from '../../components/motion/MotionProvider';
-import { Eyebrow, Reveal, VIEWPORT } from './parts';
+import { TESTNET } from '../../lib/networks';
+import { FEES, FEES_MEASURED_ON } from './content';
+import { FOCUS, SectionTitle } from './parts';
 
-// §I: three steps, a horizontal timeline on desktop and vertical on mobile,
-// each animating into view.
 const STEPS = [
-  { n: '01', title: 'Connect your wallet', body: 'Connect your compatible Stellar wallet securely.' },
-  { n: '02', title: 'Choose your payment', body: 'Send, receive, convert, or create a protected Pact.' },
-  { n: '03', title: 'Track and verify', body: 'Monitor transaction progress and access relevant payment records.' },
+  { title: 'Connect your wallet', body: 'Use a Stellar wallet such as Freighter, xBull or Hana. There is no password to create.' },
+  { title: 'Choose how to pay', body: 'Send now, convert, or protect the payment with a Pact. Pacts ask for a one-time ID check.' },
+  { title: 'Follow the money', body: 'Every payment has a link to its public record on Stellar.' },
 ];
 
-export function HowItWorks() {
-  const reduce = useReducedMotion();
-  return (
-    <section id="how" aria-labelledby="lp-how-title" className="px-5 py-24 sm:py-32">
-      <div className="mx-auto max-w-6xl">
-        <Reveal className="max-w-2xl">
-          <Eyebrow>How it works</Eyebrow>
-          <h2 id="lp-how-title" className="mt-4 text-[36px] font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[52px]">
-            Built for payments <span className="text-accent">that matter.</span>
-          </h2>
-        </Reveal>
+const fee = (n: number) => n.toFixed(4);
 
-        <ol className="relative mt-16 grid gap-10 md:grid-cols-3 md:gap-6">
-          {/* desktop connecting line */}
-          <m.span
-            aria-hidden
-            className="absolute left-0 right-0 top-[30px] hidden h-0.5 origin-left bg-accent/60 md:block"
-            initial={reduce ? false : { scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={VIEWPORT}
-            transition={{ duration: 1.2, ease: EASE }}
-          />
-          {/* mobile connecting line */}
-          <span aria-hidden className="absolute bottom-6 left-[29px] top-6 w-0.5 bg-accent/60 md:hidden" />
-          {STEPS.map((s, i) => (
-            <m.li
-              key={s.n}
-              className="relative flex gap-5 md:flex-col md:gap-6"
-              initial={reduce ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{ duration: 0.55, ease: EASE, delay: i * 0.15 }}
-            >
-              <span className="relative z-10 grid h-[60px] w-[60px] shrink-0 place-items-center rounded-pill border border-accent bg-canvas text-[18px] font-bold text-accent">
-                {s.n}
-              </span>
-              <div>
-                <h3 className="text-[22px] font-bold tracking-tight text-ink">{s.title}</h3>
-                <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-slate">{s.body}</p>
-              </div>
-            </m.li>
-          ))}
-        </ol>
+export function HowItWorks() {
+  return (
+    <section id="how" aria-labelledby="lp-how-title" className="lp-ember-side border-t border-hairline px-5 py-20 sm:py-28">
+      <div className="mx-auto grid max-w-6xl gap-16 lg:grid-cols-2 lg:gap-20">
+        <div>
+          <SectionTitle id="lp-how-title">How it works</SectionTitle>
+          <ol className="mt-10 space-y-9">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex gap-5">
+                <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-pill bg-accent text-[18px] font-bold text-on-accent">
+                  {i + 1}
+                </span>
+                <div>
+                  <h3 className="text-[20px] font-bold tracking-tight text-ink">{s.title}</h3>
+                  <p className="mt-1 text-[16px] leading-relaxed text-slate">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div id="fees" aria-labelledby="lp-fees-title" role="region">
+          <SectionTitle id="lp-fees-title">We cover the network fees.</SectionTitle>
+          <p className="mt-5 text-[17px] leading-relaxed text-slate">
+            On testnet, PACTA&apos;s relayer pays these for you, within daily limits. This is what each step of a Pact costs us.
+          </p>
+          <table className="mt-7 w-full text-left text-[16px]">
+            <caption className="sr-only">Network fee for each step of a Pact, in XLM</caption>
+            <thead>
+              <tr className="border-b border-hairline-strong text-[14px] text-slate">
+                <th scope="col" className="pb-3 font-semibold">Step</th>
+                <th scope="col" className="pb-3 text-right font-semibold">Fee in XLM</th>
+              </tr>
+            </thead>
+            <tbody>
+              {FEES.map((f) => (
+                <tr key={f.tx} className="border-b border-hairline">
+                  <th scope="row" className="py-1 font-semibold text-ink">{f.step}</th>
+                  <td className="py-1 text-right">
+                    <a
+                      href={`${TESTNET.explorerBase}/tx/${f.tx}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${fee(f.xlm)} XLM, see the transaction for: ${f.step}`}
+                      className={`mono inline-flex min-h-tap items-center text-accent underline decoration-accent-text/40 underline-offset-4 hover:decoration-current ${FOCUS}`}
+                    >
+                      {fee(f.xlm)}
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-4 text-[14px] leading-relaxed text-slate">
+            Measured on Stellar testnet on {FEES_MEASURED_ON}, from one Pact with three milestones. Fees change with network use.
+          </p>
+        </div>
       </div>
     </section>
   );

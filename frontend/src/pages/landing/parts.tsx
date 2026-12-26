@@ -1,94 +1,99 @@
-import type { ReactNode } from 'react';
-import { m, useReducedMotion } from 'framer-motion';
-import { EASE } from '../../components/motion/MotionProvider';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 
 // Small building blocks shared by the landing sections.
 
-// Reveal as soon as a small part is visible, once. Under reduced motion every
-// reveal starts visible (initial={false}), so nothing depends on the trigger.
-export const VIEWPORT = { once: true, amount: 0.15 } as const;
+// True until the page is running in a browser and the element is still below the
+// screen; then false until it scrolls into view. The static HTML is therefore
+// always fully visible, and nothing on screen is ever hidden to be animated in.
+export function useShown<T extends HTMLElement>(): [RefObject<T>, boolean] {
+  const ref = useRef<T>(null);
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (el.getBoundingClientRect().top < window.innerHeight) return;
+    setShown(false);
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        setShown(true);
+        io.disconnect();
+      },
+      { rootMargin: '0px 0px -10% 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return [ref, shown];
+}
 
-// Fade-up on scroll into view (simple fade under reduced motion via MotionConfig).
-export function Reveal({
-  children,
-  delay = 0,
-  className = '',
-  y = 24,
-}: {
-  children: ReactNode;
-  delay?: number;
-  className?: string;
-  y?: number;
-}) {
-  const reduce = useReducedMotion();
+// Rise into place on first scroll into view.
+export function Reveal({ children, delay = 0, className = '' }: { children: ReactNode; delay?: number; className?: string }) {
+  const [ref, shown] = useShown<HTMLDivElement>();
+  const style: CSSProperties | undefined = delay ? { transitionDelay: `${delay}s` } : undefined;
   return (
-    <m.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={VIEWPORT}
-      transition={{ duration: 0.6, ease: EASE, delay }}
-    >
+    <div ref={ref} style={style} className={`lp-reveal ${shown ? '' : 'lp-wait'} ${className}`}>
       {children}
-    </m.div>
+    </div>
   );
 }
 
-// Large section label ("HOW IT WORKS"): blue, or orange for Pact sections.
-export function Eyebrow({ children, pact = false }: { children: ReactNode; pact?: boolean }) {
+export function SectionTitle({ id, children, className = '' }: { id: string; children: ReactNode; className?: string }) {
   return (
-    <p className={`inline-flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.18em] ${pact ? 'text-pact' : 'text-accent'}`}>
-      <span className="h-1.5 w-1.5 rounded-pill bg-current" aria-hidden />
+    <h2 id={id} className={`text-balance text-[34px] font-bold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[50px] ${className}`}>
       {children}
-    </p>
+    </h2>
   );
 }
 
-const ctaBase =
-  'inline-flex h-14 items-center justify-center gap-2 rounded-pill px-7 text-[15px] font-bold transition ' +
+export const FOCUS =
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 focus-visible:ring-offset-canvas';
 
-export function PrimaryCta({ children, onClick, className = '' }: { children: ReactNode; onClick: () => void; className?: string }) {
+const ctaBase = `inline-flex h-14 items-center justify-center gap-2 rounded-pill px-7 text-[16px] font-bold transition hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] ${FOCUS}`;
+
+// Buttons that go somewhere are links, so they work before and without scripts.
+// Blue opens the app; orange is for Pacts only.
+export function OpenAppCta({ className = '' }: { className?: string }) {
   return (
-    <m.button
-      type="button"
-      onClick={onClick}
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.96 }}
-      className={`${ctaBase} bg-accent text-on-accent shadow-glow hover:bg-accent-deep ${className}`}
-    >
-      {children}
-    </m.button>
+    <a href="#/home" className={`${ctaBase} bg-accent text-on-accent shadow-glow hover:bg-accent-deep ${className}`}>
+      Open app
+    </a>
   );
 }
 
-// The orange button: Pact and protection actions only. `glow` marks the one Pact
-// button on a screen that may carry the orange glow.
-export function PactCta({ children, onClick, glow = false, className = '' }: { children: ReactNode; onClick: () => void; glow?: boolean; className?: string }) {
+export function PactLink({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <m.button
-      type="button"
-      onClick={onClick}
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.96 }}
-      className={`${ctaBase} bg-pact text-on-pact hover:bg-pact-deep ${glow ? 'shadow-glow-pact' : ''} ${className}`}
-    >
+    <SectionLink to="pacts" className={`${ctaBase} bg-pact text-on-pact shadow-glow-pact hover:bg-pact-deep ${className}`}>
       {children}
-    </m.button>
+    </SectionLink>
   );
 }
 
-export function SecondaryCta({ children, onClick, className = '' }: { children: ReactNode; onClick: () => void; className?: string }) {
+// In-page link. The href works on its own; with scripts it scrolls without
+// changing the address, because the app routes on the hash.
+export function SectionLink({
+  to,
+  children,
+  className = '',
+  onGo,
+  ...rest
+}: {
+  to: string;
+  children: ReactNode;
+  className?: string;
+  onGo?: () => void;
+  'aria-current'?: 'true';
+  'data-tour'?: string;
+}) {
+  const go = (e: MouseEvent) => {
+    e.preventDefault();
+    onGo?.();
+    scrollToId(to);
+  };
   return (
-    <m.button
-      type="button"
-      onClick={onClick}
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.96 }}
-      className={`${ctaBase} border border-hairline-strong bg-paper text-ink hover:bg-mist ${className}`}
-    >
+    <a href={`#${to}`} onClick={go} className={className} {...rest}>
       {children}
-    </m.button>
+    </a>
   );
 }
 
@@ -97,4 +102,24 @@ export function scrollToId(id: string) {
   if (!el) return;
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+}
+
+// A real app screen in a phone frame, in the theme the page is using.
+export function Phone({ screen, alt, height, className = '' }: { screen: 'home' | 'pact' | 'send' | 'receive' | 'convert'; alt: string; height: number; className?: string }) {
+  return (
+    <div className={`lp-phone ${className}`}>
+      {(['dark', 'light'] as const).map((theme) => (
+        <img
+          key={theme}
+          src={`/landing/${screen}-${theme}.webp`}
+          alt={alt}
+          width={640}
+          height={height}
+          loading="lazy"
+          decoding="async"
+          className={`lp-${theme}-only`}
+        />
+      ))}
+    </div>
+  );
 }

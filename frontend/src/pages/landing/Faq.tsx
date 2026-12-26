@@ -1,10 +1,8 @@
-import { useId, useState } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
 import { Plus } from 'lucide-react';
-import { DUR, EASE } from '../../components/motion/MotionProvider';
-import { Eyebrow, Reveal } from './parts';
+import { SectionTitle } from './parts';
 
-// §J: accordion FAQ. Answers describe only what the product does today.
+// Answers describe only what the product does today. Native <details>, so every
+// answer is in the page without JavaScript.
 const QA: { q: string; a: string }[] = [
   {
     q: 'What is PACTA?',
@@ -37,61 +35,20 @@ const QA: { q: string; a: string }[] = [
 ];
 
 export function Faq() {
-  const [open, setOpen] = useState<number | null>(0);
-  const base = useId();
   return (
-    <section id="faq" aria-labelledby="lp-faq-title" className="px-5 py-24 sm:py-32">
-      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-        <Reveal>
-          <Eyebrow>FAQ</Eyebrow>
-          <h2 id="lp-faq-title" className="mt-4 text-[36px] font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[48px]">
-            Questions, <span className="text-accent">answered.</span>
-          </h2>
-          <p className="mt-5 max-w-sm text-[16px] leading-relaxed text-slate">
-            Straight answers about how PACTA moves and protects your money.
-          </p>
-        </Reveal>
+    <section id="faq" aria-labelledby="lp-faq-title" className="border-t border-hairline px-5 py-20 sm:py-28">
+      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+        <SectionTitle id="lp-faq-title">Questions people ask</SectionTitle>
         <div className="divide-y divide-[var(--hairline)] border-y border-hairline">
-          {QA.map((item, i) => {
-            const isOpen = open === i;
-            const btn = `${base}-q${i}`;
-            const panel = `${base}-a${i}`;
-            return (
-              <div key={item.q}>
-                <h3>
-                  <button
-                    id={btn}
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={panel}
-                    onClick={() => setOpen(isOpen ? null : i)}
-                    className="flex min-h-[64px] w-full items-center justify-between gap-4 py-4 text-left text-[17px] font-bold text-ink transition hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-text"
-                  >
-                    {item.q}
-                    <m.span animate={{ rotate: isOpen ? 45 : 0 }} transition={{ duration: DUR.ui, ease: EASE }} className="shrink-0 text-accent">
-                      <Plus size={22} aria-hidden />
-                    </m.span>
-                  </button>
-                </h3>
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <m.div
-                      id={panel}
-                      role="region"
-                      aria-labelledby={btn}
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.25, ease: EASE }}
-                      className="overflow-hidden"
-                    >
-                      <p className="pb-5 pr-10 text-[15px] leading-relaxed text-slate">{item.a}</p>
-                    </m.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            );
-          })}
+          {QA.map((item, i) => (
+            <details key={item.q} open={i === 0}>
+              <summary className="flex min-h-[64px] items-center justify-between gap-4 rounded-control py-4 text-[17px] font-bold text-ink transition hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-text">
+                <h3>{item.q}</h3>
+                <Plus size={22} aria-hidden className="lp-plus shrink-0 text-accent" />
+              </summary>
+              <p className="pb-6 pr-10 text-[16px] leading-relaxed text-slate">{item.a}</p>
+            </details>
+          ))}
         </div>
       </div>
     </section>

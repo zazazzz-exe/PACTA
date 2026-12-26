@@ -1,69 +1,58 @@
-import { FileSearch, Globe, KeyRound, type LucideIcon } from 'lucide-react';
-import { Eyebrow, Reveal } from './parts';
+import { ArrowUpRight } from 'lucide-react';
+import { CONTRACT_ID, WALLET_FACTORY_ID } from '../../lib/config';
+import { TESTNET } from '../../lib/networks';
+import { FEES, REPO_URL } from './content';
+import { FOCUS, SectionTitle } from './parts';
 
-// §G: technology and trust, on a network-inspired background (static nodes,
-// slow light trails along the links; still under reduced motion). Copy stays
-// within what the product actually does: no promise of absolute security.
-const ITEMS: { icon: LucideIcon; label: string; body: string }[] = [
-  { icon: KeyRound, label: 'Non-custodial', body: 'Maintain control of your wallet and keys.' },
-  { icon: Globe, label: 'Stellar-powered', body: 'Built on Stellar for digital asset transactions.' },
-  { icon: FileSearch, label: 'Transparent', body: 'Verify supported transactions through on-chain records.' },
-];
+// Claims next to the evidence for them. Copy stays within what the product does
+// today: no promise of absolute security.
+const short = (id: string) => `${id.slice(0, 6)}...${id.slice(-6)}`;
+const contract = (id: string) => `${TESTNET.explorerBase}/contract/${id}`;
 
-const NODES = [
-  [80, 90], [260, 40], [430, 120], [610, 60], [790, 140], [960, 70], [1120, 130],
-  [150, 260], [360, 300], [540, 240], [720, 310], [900, 250], [1060, 300],
-];
-const LINKS = [
-  [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [0, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12],
-  [2, 9], [4, 10], [6, 12], [1, 8], [3, 9], [5, 11],
+const PROOF: { title: string; body: string; ref: string; href: string }[] = [
+  { title: 'The Pact contract', body: 'Holds the money in every Pact. Testnet.', ref: short(CONTRACT_ID), href: contract(CONTRACT_ID) },
+  { title: 'The passkey wallet factory', body: 'Creates wallets you open with a passkey. Testnet.', ref: short(WALLET_FACTORY_ID), href: contract(WALLET_FACTORY_ID) },
+  {
+    title: 'A Pact we ran from start to finish',
+    body: 'See its final release. Testnet.',
+    ref: short(FEES[FEES.length - 1].tx),
+    href: `${TESTNET.explorerBase}/tx/${FEES[FEES.length - 1].tx}`,
+  },
+  { title: 'All of our code', body: 'Open source under the MIT license.', ref: 'GitHub', href: REPO_URL },
 ];
 
 export function Trust() {
   return (
-    <section id="trust" aria-labelledby="lp-trust-title" className="relative overflow-hidden px-5 py-24 sm:py-32">
-      <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-10 h-[360px] w-full opacity-60" viewBox="0 0 1200 360" preserveAspectRatio="xMidYMid slice">
-        {LINKS.map(([a, b], i) => (
-          <g key={i}>
-            <line x1={NODES[a][0]} y1={NODES[a][1]} x2={NODES[b][0]} y2={NODES[b][1]} className="stroke-accent-text/20" strokeWidth="1" />
-            <line
-              className="lp-trail stroke-accent-text"
-              x1={NODES[a][0]}
-              y1={NODES[a][1]}
-              x2={NODES[b][0]}
-              y2={NODES[b][1]}
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              style={{ animationDelay: `${(i % 6) * 0.9}s` }}
-            />
-          </g>
-        ))}
-        {NODES.map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r={i % 4 === 0 ? 4 : 3} className="fill-accent-text" opacity={i % 3 === 0 ? 0.9 : 0.5} />
-        ))}
-      </svg>
-      <div className="relative mx-auto max-w-6xl">
-        <Reveal className="max-w-2xl">
-          <Eyebrow>Technology</Eyebrow>
-          <h2 id="lp-trust-title" className="mt-4 text-[36px] font-bold leading-[1.05] tracking-[-0.02em] text-ink sm:text-[52px]">
-            Powered by Stellar.
-            <br />
-            <span className="text-accent">Designed around trust.</span>
-          </h2>
-        </Reveal>
-        <div className="mt-14 grid gap-4 md:grid-cols-3">
-          {ITEMS.map(({ icon: Icon, label, body }, i) => (
-            <Reveal key={label} delay={i * 0.08}>
-              <div className="lp-card h-full rounded-card p-7 shadow-card">
-                <span className="grid h-12 w-12 place-items-center rounded-tile bg-accent-tint text-accent">
-                  <Icon size={22} aria-hidden />
-                </span>
-                <p className="mt-6 text-[13px] font-bold uppercase tracking-[0.16em] text-accent">{label}</p>
-                <p className="mt-2 text-[18px] font-semibold leading-snug text-ink">{body}</p>
-              </div>
-            </Reveal>
-          ))}
+    <section id="trust" aria-labelledby="lp-trust-title" className="border-t border-hairline px-5 py-20 sm:py-28">
+      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+        <div>
+          <SectionTitle id="lp-trust-title">Don&apos;t take our word for it.</SectionTitle>
+          <p className="mt-5 text-[17px] leading-relaxed text-slate">
+            PACTA never holds your keys or your money. You approve every payment in your own wallet, and a Pact&apos;s money
+            sits in a public contract on Stellar.
+          </p>
+          <p className="mt-4 text-[17px] leading-relaxed text-slate">
+            Pacts are on testnet and the contract has not had an outside audit yet.
+          </p>
         </div>
+        <ul className="divide-y divide-[var(--hairline)] self-start rounded-card border border-hairline bg-paper">
+          {PROOF.map((p) => (
+            <li key={p.title}>
+              <a
+                href={p.href}
+                target="_blank"
+                rel="noreferrer"
+                className={`group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-card p-5 transition hover:bg-mist sm:p-6 ${FOCUS}`}
+              >
+                <span className="text-[17px] font-bold text-ink">{p.title}</span>
+                <ArrowUpRight size={20} aria-hidden className="text-accent transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                <span className="col-span-2 text-[14px] text-slate">
+                  {p.body} <span className="mono whitespace-nowrap text-accent">{p.ref}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

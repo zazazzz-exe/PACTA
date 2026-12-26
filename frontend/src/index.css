@@ -14,8 +14,7 @@
    src/lib/contrast.test.ts).
    =================================================================== */
 :root,
-:root[data-theme='dark'],
-.lp {
+:root[data-theme='dark'] {
   color-scheme: dark;
 
   /* surfaces */
@@ -125,11 +124,21 @@
   --glow-pact: 0 0 20px rgba(255, 95, 31, 0.15);
 }
 
-/* The landing page (.lp) is always dark: it takes the dark tokens above whatever
-   the app theme is, and paints its own background. */
+/* The landing page (.lp) follows the theme like the app, but its orange glows
+   brighter: this is the only place allowed to go past the app's glow budget
+   (docs/brand/BRAND.md). --aura is the orange light behind artwork; --aura-text
+   is the most orange that may sit behind text, and check-contrast.ts tests it. */
 .lp {
+  --aura: 0.85;
+  --aura-text: 0.14;
+  --glow-pact: 0 0 0 1px rgba(255, 138, 87, 0.7), 0 0 22px rgba(255, 95, 31, 0.6), 0 0 64px rgba(255, 95, 31, 0.38);
   background-color: rgb(var(--canvas));
   color: rgb(var(--ink));
+}
+:root[data-theme='light'] .lp {
+  --aura: 0.8;
+  --aura-text: 0.05;
+  --glow-pact: 0 0 0 1px rgba(255, 95, 31, 0.55), 0 4px 22px rgba(255, 95, 31, 0.5), 0 0 56px rgba(255, 95, 31, 0.28);
 }
 
 /* Theme-independent tokens */
@@ -264,6 +273,9 @@ body {
   .wallet-lift:hover { transform: none; }
 }
 
-/* First paint before React loads (index.html); replaced when the app mounts. */
-.splash { min-height: 100vh; display: grid; place-items: center; }
+/* First paint before React loads (index.html). A wallet screen shows the logo;
+   otherwise the finished landing page is already there. */
+.splash { min-height: 100vh; display: none; place-items: center; }
+html[data-boot='app'] .splash { display: grid; }
+html[data-boot='app'] #root { display: none; }
 .splash img { width: 88px; height: 88px; }

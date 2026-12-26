@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { HelpCircle, Menu, Wallet, X } from 'lucide-react';
-import { scrollToId } from './parts';
+import { FOCUS, OpenAppCta, SectionLink } from './parts';
+import { ThemeSwitch } from './ThemeSwitch';
 import { DUR, EASE } from '../../components/motion/MotionProvider';
 import { PactaLogo } from '../../components/PactaLogo';
 
 export const SECTIONS = [
-  { id: 'top', label: 'Home' },
-  { id: 'features', label: 'Features' },
-  { id: 'how', label: 'How it works' },
   { id: 'pacts', label: 'Pacts' },
+  { id: 'features', label: 'Features' },
+  { id: 'trust', label: 'Proof' },
+  { id: 'how', label: 'How it works' },
+  { id: 'instaward', label: 'Instaward' },
   { id: 'faq', label: 'FAQ' },
 ] as const;
 
-// Sticky landing nav: transparent with a thin border and blur once scrolled,
-// smooth-scroll section links with the active section marked (aria-current).
+// Sticky landing nav: transparent, then a thin border and blur once scrolled.
+// The section in view is marked (aria-current).
 export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () => void; onHelp: () => void; connecting: boolean }) {
   const [active, setActive] = useState<string>('top');
   const [scrolled, setScrolled] = useState(false);
@@ -31,8 +33,8 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
       },
       { rootMargin: '-35% 0px -55% 0px', threshold: [0, 0.25, 0.5] },
     );
-    for (const s of SECTIONS) {
-      const el = document.getElementById(s.id);
+    for (const id of ['top', ...SECTIONS.map((s) => s.id)]) {
+      const el = document.getElementById(id);
       if (el) io.observe(el);
     }
     return () => {
@@ -41,56 +43,44 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
     };
   }, []);
 
-  const go = (id: string) => {
-    setOpen(false);
-    scrollToId(id);
-  };
-
   return (
     <header
       className={`sticky top-0 z-30 border-b transition-colors duration-200 ${
-        scrolled ? 'border-hairline bg-canvas/75 backdrop-blur-md' : 'border-transparent bg-transparent'
+        scrolled || open ? 'border-hairline bg-canvas/85 backdrop-blur-md' : 'border-transparent bg-canvas'
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
-        <button
-          type="button"
-          onClick={() => go('top')}
-          className="flex min-h-tap items-center gap-2.5 rounded-control focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
-        >
+        <SectionLink to="top" onGo={() => setOpen(false)} className={`flex min-h-tap items-center gap-2.5 rounded-control ${FOCUS}`}>
           <PactaLogo />
           <span className="text-[19px] font-bold tracking-tight text-ink">PACTA</span>
-        </button>
+        </SectionLink>
 
-        <nav aria-label="Landing" className="hidden md:block">
-          <ul className="flex items-center gap-1">
+        <nav aria-label="Landing" className="hidden lg:block">
+          <ul className="flex items-center">
             {SECTIONS.map((s) => (
               <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => go(s.id)}
+                <SectionLink
+                  to={s.id}
                   aria-current={active === s.id ? 'true' : undefined}
-                  className={`relative inline-flex min-h-tap items-center rounded-pill px-3.5 text-[14px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text ${
-                    active === s.id ? 'text-ink' : 'text-slate hover:text-ink'
+                  className={`inline-flex min-h-tap items-center rounded-pill px-3.5 text-[14px] font-semibold transition ${FOCUS} ${
+                    active === s.id ? 'bg-mist text-ink' : 'text-slate hover:text-ink'
                   }`}
                 >
-                  {active === s.id && (
-                    <m.span layoutId="lp-nav-active" className="absolute inset-0 rounded-pill bg-mist" aria-hidden />
-                  )}
-                  <span className="relative">{s.label}</span>
-                </button>
+                  {s.label}
+                </SectionLink>
               </li>
             ))}
           </ul>
         </nav>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
+          <ThemeSwitch />
           <button
             type="button"
             onClick={onHelp}
             aria-label="Take a tour"
             title="Take a tour"
-            className="grid h-11 w-11 place-items-center rounded-pill text-slate transition hover:bg-mist hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+            className={`grid h-11 w-11 place-items-center rounded-pill text-slate transition hover:bg-mist hover:text-ink ${FOCUS}`}
           >
             <HelpCircle size={20} aria-hidden />
           </button>
@@ -99,7 +89,7 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
             onClick={onConnect}
             disabled={connecting}
             data-tour="connect"
-            className="hidden h-11 items-center gap-2 rounded-pill bg-accent px-4 text-[14px] font-bold text-on-accent transition hover:bg-accent-deep active:scale-[0.96] disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:inline-flex"
+            className={`ml-1 hidden h-11 items-center gap-2 rounded-pill bg-accent px-4 text-[14px] font-bold text-on-accent transition hover:bg-accent-deep active:scale-[0.97] disabled:opacity-60 sm:inline-flex ${FOCUS}`}
           >
             <Wallet size={16} aria-hidden />
             {connecting ? 'Connecting' : 'Connect wallet'}
@@ -110,7 +100,7 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
             aria-expanded={open}
             aria-controls="lp-mobile-menu"
             aria-label={open ? 'Close menu' : 'Open menu'}
-            className="grid h-11 w-11 place-items-center rounded-pill text-ink transition hover:bg-mist focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text md:hidden"
+            className={`grid h-11 w-11 place-items-center rounded-pill text-ink transition hover:bg-mist lg:hidden ${FOCUS}`}
           >
             {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
           </button>
@@ -126,31 +116,32 @@ export function LandingNav({ onConnect, onHelp, connecting }: { onConnect: () =>
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: DUR.ui, ease: EASE }}
-            className="overflow-hidden border-t border-hairline bg-canvas/95 backdrop-blur-md md:hidden"
+            className="overflow-hidden border-t border-hairline lg:hidden"
           >
             <ul className="mx-auto max-w-6xl px-5 py-3">
               {SECTIONS.map((s) => (
                 <li key={s.id}>
-                  <button
-                    type="button"
-                    onClick={() => go(s.id)}
+                  <SectionLink
+                    to={s.id}
+                    onGo={() => setOpen(false)}
                     aria-current={active === s.id ? 'true' : undefined}
-                    className={`flex min-h-tap w-full items-center rounded-control px-3 text-left text-[16px] font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text ${
+                    className={`flex min-h-tap w-full items-center rounded-control px-3 text-[16px] font-semibold ${FOCUS} ${
                       active === s.id ? 'bg-mist text-ink' : 'text-slate'
                     }`}
                   >
                     {s.label}
-                  </button>
+                  </SectionLink>
                 </li>
               ))}
-              <li className="pt-2">
+              <li className="grid gap-2 pb-2 pt-3">
+                <OpenAppCta className="w-full" />
                 <button
                   type="button"
                   onClick={() => {
                     setOpen(false);
                     onConnect();
                   }}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-pill bg-accent text-[15px] font-bold text-on-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+                  className={`flex h-12 w-full items-center justify-center gap-2 rounded-pill border border-hairline-strong text-[15px] font-bold text-ink sm:hidden ${FOCUS}`}
                 >
                   <Wallet size={16} aria-hidden />
                   Connect wallet

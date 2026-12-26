@@ -6,22 +6,24 @@ import { seenTour, markTourSeen } from '../lib/tourSeen';
 import { navigate } from '../lib/router';
 import { LandingNav } from './landing/LandingNav';
 import { Hero } from './landing/Hero';
-import { Marquee } from './landing/Marquee';
 import { PaymentFlow } from './landing/PaymentFlow';
-import { PactShowcase } from './landing/PactShowcase';
+import { TryPact } from './landing/TryPact';
+import { UseCases } from './landing/UseCases';
 import { Features } from './landing/Features';
 import { Trust } from './landing/Trust';
 import { HowItWorks } from './landing/HowItWorks';
+import { Instaward } from './landing/Instaward';
+import { Team } from './landing/Team';
 import { Faq } from './landing/Faq';
 import { FinalCta } from './landing/FinalCta';
 import { LandingFooter } from './landing/LandingFooter';
-import { scrollToId } from './landing/parts';
+import { MobileOpenApp } from './landing/MobileOpenApp';
 import './landing/landing.css';
 
-// Marketing landing page (task 16). Same brand tokens as the app, always dark
-// (the .lp wrapper), with richer motion (all of it stops under
-// prefers-reduced-motion). Renders its own nav and footer;
-// App hides the app header and footer on this route.
+// Public landing page. Same tokens and the same light or dark theme as the app,
+// with a brighter orange (the .lp wrapper). Built into static HTML at build time
+// (scripts/prerender.mjs), so its first render must not depend on the browser.
+// Renders its own nav and footer; App hides the app's on this route.
 export function Landing() {
   const { address, connect, connecting } = useWallet();
   const { start } = useTour();
@@ -39,23 +41,24 @@ export function Landing() {
     return () => clearTimeout(t);
   }, [address, start]);
 
-  const onConnect = () => void connect();
-
   return (
     <div className="lp min-h-screen">
-      <LandingNav onConnect={onConnect} onHelp={() => start(landingSteps)} connecting={connecting} />
+      <LandingNav onConnect={() => void connect()} onHelp={() => start(landingSteps)} connecting={connecting} />
       <div id="lp-main">
-        <Hero onConnect={onConnect} onPacts={() => scrollToId('pacts')} />
-        <Marquee />
+        <Hero />
         <PaymentFlow />
-        <PactShowcase onExplore={() => scrollToId('how')} />
-        <Features onConnect={onConnect} onPacts={() => scrollToId('pacts')} />
+        <TryPact />
+        <UseCases />
+        <Features />
         <Trust />
         <HowItWorks />
+        <Instaward />
+        <Team />
         <Faq />
-        <FinalCta onConnect={onConnect} onHow={() => scrollToId('how')} />
+        <FinalCta />
       </div>
       <LandingFooter />
+      <MobileOpenApp />
     </div>
   );
 }

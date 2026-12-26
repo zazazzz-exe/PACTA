@@ -4,20 +4,38 @@
     <meta charset="UTF-8" />
     <!-- Theme before first paint (no flash). External file: the CSP blocks inline scripts. -->
     <script src="/theme-init.js"></script>
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <!-- Tab icon: the PACTA cube. ?v=2 replaces copies browsers saved of the old one. -->
+    <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=2" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="PACTA. Trust, written in code. A non-custodial escrow protocol on Stellar." />
+    <meta name="description" content="Send, receive and convert money on Stellar. Protect a payment with a Pact: a smart contract holds the money and releases it one milestone at a time." />
+    <link rel="canonical" href="https://www.getpacta.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PACTA" />
+    <meta property="og:url" content="https://www.getpacta.app/" />
+    <meta property="og:title" content="PACTA: payments made simple, protection made certain" />
+    <meta property="og:description" content="A wallet on Stellar that can hold a payment in a smart contract and release it one milestone at a time." />
+    <meta property="og:image" content="https://www.getpacta.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="PACTA. Payments made simple. Protection made certain." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="PACTA: payments made simple, protection made certain" />
+    <meta name="twitter:description" content="A wallet on Stellar that can hold a payment in a smart contract and release it one milestone at a time." />
+    <meta name="twitter:image" content="https://www.getpacta.app/og-image.png" />
     <meta name="theme-color" content="#0D1018" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="PACTA" />
-    <title>PACTA. Trust, written in code</title>
+    <title>PACTA: protected payments on Stellar</title>
   </head>
   <body>
-    <div id="root">
-      <div class="splash"><img src="/brand/pacta-logo.png" alt="PACTA" width="88" height="88" /></div>
-    </div>
+    <!-- Shown instead of the landing page while a wallet screen (#/...) loads -->
+    <div class="splash" id="splash"><img src="/brand/pacta-logo.png" alt="PACTA" width="88" height="88" /></div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

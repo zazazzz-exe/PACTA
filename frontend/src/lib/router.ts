@@ -22,6 +22,7 @@ export function isVerificationReturn(): boolean {
 }
 
 export function parseHash(): Route {
+  if (typeof window === 'undefined') return { name: 'landing' }; // static build of the landing page
   const h = window.location.hash.replace(/^#/, '').split('?')[0];
   if (!h && isVerificationReturn()) return { name: 'verify' };
   if (h.startsWith('/agreement/')) {

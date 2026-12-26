@@ -37,9 +37,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      // Auto-generate + inject icons and the apple-touch-icon link from
-      // pwa-assets.config.ts.
-      pwaAssets: { config: true },
+      // The installed-app icons come from pwa-assets.config.ts. The tab icons are
+      // the cube, linked by hand in index.html.
+      pwaAssets: { config: true, includeHtmlHeadLinks: false },
       manifest: {
         name: 'PACTA',
         short_name: 'PACTA',
