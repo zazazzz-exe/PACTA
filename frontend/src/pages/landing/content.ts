@@ -1,9 +1,9 @@
 // Facts shown on the landing page that change over time, kept in one place.
 
 // TEAM
-export const TEAM: { name: string; initials: string; role: string }[] = [
-  { name: 'Zarrah Exekiel Valles', initials: 'ZV', role: 'Founder' },
-  { name: 'Jecyn Vallirie Turbanos', initials: 'JT', role: 'Co-founder' },
+export const TEAM: { name: string; photo: string; role: string }[] = [
+  { name: 'Zarrah Exekiel Valles', photo: '/team/zarrah.webp', role: 'Founder' },
+  { name: 'Jecyn Vallirie Turbanos', photo: '/team/jecyn.webp', role: 'Co-founder' },
 ];
 
 export const REPO_URL = 'https://github.com/zazazzz-exe/PACTA';
