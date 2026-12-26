@@ -14,8 +14,10 @@ export function Team() {
         </div>
         <ul className="grid grid-cols-2 gap-3 sm:gap-4">
           {TEAM.map((p) => (
-            <li key={p.name} className="lp-card overflow-hidden rounded-card">
-              <img src={p.photo} alt={`Portrait of ${p.name}`} width={640} height={640} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
+            <li key={p.name} className={`lp-glass lp-glass-${p.glass} relative rounded-card`}>
+              <div className="lp-portrait aspect-square rounded-t-[23px]">
+                <img src={p.photo} alt={`Portrait of ${p.name}`} width={640} height={640} loading="lazy" decoding="async" className="relative h-full w-full object-cover" />
+              </div>
               <div className="p-4 sm:p-5">
                 <h3 className="text-[16px] font-bold leading-snug sm:text-[18px] text-ink">{p.name}</h3>
                 <p className="mt-0.5 text-[15px] text-slate">{p.role}</p>

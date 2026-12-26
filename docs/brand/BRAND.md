@@ -87,6 +87,7 @@ Owner decision, 2026-12-26. The landing page follows the light or dark theme and
 - The Instaward section is orange too, although it is not a Pact.
 - Cubes float in the background (`landing/Cube.tsx`): lit orange ones and see-through blue ones. They are pieces of a payment, drawn as plain cubes, never as a copy of the logo. In "Try a Pact" one cube lights up for each milestone released.
 - Soft blue and orange light runs from one section into the next (`.lp-wash`, `.lp-wash-flip`). Everyday money is blue only, with no cubes.
+- Team portraits are cut out and stand on lit glass, electric blue for the founder and electric orange for the co-founder (`.lp-glass`). This orange is a team color, not a Pact.
 
 Limits that still hold:
 
