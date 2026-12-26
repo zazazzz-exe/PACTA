@@ -17,7 +17,7 @@ export function Team() {
               </span>
               <div>
                 <h3 className="text-[18px] font-bold leading-snug text-ink">{p.name}</h3>
-                <p className="mt-0.5 text-[15px] text-slate">{p.role || 'Role to be added'}</p>
+                <p className="mt-0.5 text-[15px] text-slate">{p.role}</p>
               </div>
             </li>
           ))}

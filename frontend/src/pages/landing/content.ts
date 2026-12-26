@@ -1,9 +1,9 @@
 // Facts shown on the landing page that change over time, kept in one place.
 
-// TEAM: fill in each `role`. While it is empty the page shows "Role to be added".
+// TEAM
 export const TEAM: { name: string; initials: string; role: string }[] = [
-  { name: 'Zarrah Exekiel Valles', initials: 'ZV', role: '' },
-  { name: 'Jecyn Vallirie Turbanos', initials: 'JT', role: '' },
+  { name: 'Zarrah Exekiel Valles', initials: 'ZV', role: 'Founder' },
+  { name: 'Jecyn Vallirie Turbanos', initials: 'JT', role: 'Co-founder' },
 ];
 
 export const REPO_URL = 'https://github.com/zazazzz-exe/PACTA';
