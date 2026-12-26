@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { CONTRACT_ID, WALLET_FACTORY_ID } from '../../lib/config';
 import { TESTNET } from '../../lib/networks';
 import { FEES, REPO_URL } from './content';
+import { Cube } from './Cube';
 import { FOCUS, SectionTitle } from './parts';
 
 // Claims next to the evidence for them. Copy stays within what the product does
@@ -23,7 +24,8 @@ const PROOF: { title: string; body: string; ref: string; href: string }[] = [
 
 export function Trust() {
   return (
-    <section id="trust" aria-labelledby="lp-trust-title" className="border-t border-hairline px-5 py-20 sm:py-28">
+    <section id="trust" aria-labelledby="lp-trust-title" className="lp-wash relative isolate overflow-x-clip border-t border-hairline px-5 py-20 sm:py-28">
+      <Cube kind="glass" size={78} turn={-16} seconds={12} className="-left-6 bottom-16 -z-10 hidden opacity-70 xl:block" />
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
         <div>
           <SectionTitle id="lp-trust-title">Don&apos;t take our word for it.</SectionTitle>

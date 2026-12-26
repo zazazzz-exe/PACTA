@@ -12,7 +12,7 @@ const fee = (n: number) => n.toFixed(4);
 
 export function HowItWorks() {
   return (
-    <section id="how" aria-labelledby="lp-how-title" className="lp-ember-side border-t border-hairline px-5 py-20 sm:py-28">
+    <section id="how" aria-labelledby="lp-how-title" className="lp-wash-flip px-5 py-20 sm:py-28">
       <div className="mx-auto grid max-w-6xl gap-16 lg:grid-cols-2 lg:gap-20">
         <div>
           <SectionTitle id="lp-how-title">How it works</SectionTitle>

@@ -38,8 +38,21 @@ html:has(.lp) { scroll-behavior: smooth; }
   pointer-events: none;
   background: radial-gradient(closest-side, rgb(var(--pact) / var(--aura)), rgb(var(--pact) / calc(var(--aura) * 0.6)) 66%, rgb(var(--pact) / var(--aura-text)) 88%, transparent);
 }
-.lp .lp-ember-side {
-  background: radial-gradient(46rem 28rem at 102% 40%, rgb(var(--pact) / var(--aura-text)), transparent 76%);
+/* Section backgrounds. A section with lp-wash ends in the corner colors that
+   lp-wash-flip starts with, so the light runs on from one to the next. */
+.lp .lp-wash {
+  background:
+    radial-gradient(48rem 30rem at 0% 0%, rgb(var(--accent) / var(--tide-text)), transparent 74%),
+    radial-gradient(48rem 30rem at 100% 100%, rgb(var(--pact) / var(--aura-text)), transparent 74%);
+}
+.lp .lp-wash-flip {
+  background:
+    radial-gradient(48rem 30rem at 100% 0%, rgb(var(--pact) / var(--aura-text)), transparent 74%),
+    radial-gradient(48rem 30rem at 0% 100%, rgb(var(--accent) / var(--tide-text)), transparent 74%);
+}
+/* Blue light behind the phones only, below the text */
+.lp .lp-wash-money {
+  background: radial-gradient(56rem 19rem at 50% 100%, rgb(var(--accent) / 0.42), rgb(var(--accent) / 0.16) 55%, transparent), rgb(var(--deep));
 }
 .lp .lp-sunrise {
   background:
@@ -78,7 +91,8 @@ html:has(.lp) { scroll-behavior: smooth; }
   50% { transform: translate3d(0, var(--rise), 0) rotate(calc(var(--turn) + 7deg)); }
 }
 .lp .lp-cube svg { display: block; overflow: visible; }
-.lp .lp-cube path { stroke-linejoin: round; stroke-width: 2; }
+.lp .lp-cube path { stroke-linejoin: round; stroke-width: 2; transition: fill 0.6s, stroke 0.6s; }
+@media (max-width: 1279px) { .lp .lp-cube-small { width: 38px !important; height: 38px !important; } }
 .lp .lp-cube-glass .lp-cube-top { fill: rgb(var(--accent-text) / 0.3); stroke: rgb(var(--accent-text) / 0.7); }
 .lp .lp-cube-glass .lp-cube-left { fill: rgb(var(--accent) / 0.2); stroke: rgb(var(--accent-text) / 0.42); }
 .lp .lp-cube-glass .lp-cube-right { fill: rgb(var(--accent) / 0.1); stroke: rgb(var(--pact) / 0.6); }

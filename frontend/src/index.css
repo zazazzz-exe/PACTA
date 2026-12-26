@@ -140,7 +140,7 @@
 :root[data-theme='light'] .lp {
   --aura: 0.8;
   --aura-text: 0.05;
-  --tide-text: 0.08;
+  --tide-text: 0.06;
   --glow-pact: 0 0 0 1px rgba(255, 95, 31, 0.55), 0 4px 22px rgba(255, 95, 31, 0.5), 0 0 56px rgba(255, 95, 31, 0.28);
 }
 
