@@ -9,7 +9,7 @@ const SCREENS = [
 
 export function Features() {
   return (
-    <section id="features" aria-labelledby="lp-features-title" data-tour="how" className="border-t border-hairline bg-deep px-5 pt-20 sm:pt-28">
+    <section id="features" aria-labelledby="lp-features-title" data-tour="how" className="lp-wash-money border-t border-hairline px-5 pt-20 sm:pt-28">
       <div className="mx-auto max-w-6xl">
         <SectionTitle id="lp-features-title" className="max-w-3xl">
           Everyday money stays simple.

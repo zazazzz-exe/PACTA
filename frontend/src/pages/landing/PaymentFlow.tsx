@@ -25,7 +25,7 @@ const PROTECTED: Node[] = [
 
 export function PaymentFlow() {
   return (
-    <section id="flow" aria-labelledby="lp-flow-title" className="lp-wire px-5 py-20 sm:py-28">
+    <section id="flow" aria-labelledby="lp-flow-title" className="lp-wire lp-wash px-5 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl">
         <SectionTitle id="lp-flow-title" className="max-w-3xl">
           Pay right away, or pay as the work gets done.

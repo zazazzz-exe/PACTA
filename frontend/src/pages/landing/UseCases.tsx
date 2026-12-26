@@ -1,3 +1,4 @@
+import { Cube } from './Cube';
 import { Reveal, SectionTitle } from './parts';
 
 // When a Pact makes sense, each drawn as the bars it would be split into.
@@ -21,7 +22,9 @@ const CASES = [
 
 export function UseCases() {
   return (
-    <section aria-labelledby="lp-cases-title" className="border-t border-hairline px-5 py-20 sm:py-28">
+    <section aria-labelledby="lp-cases-title" className="lp-wash relative isolate overflow-x-clip px-5 py-20 sm:py-28">
+      <Cube kind="ember" size={62} turn={12} rise={14} seconds={9} className="lp-cube-small right-5 top-5 -z-10 sm:right-[9%] sm:top-24" />
+      <Cube kind="glass" size={96} turn={-14} seconds={12} delay={-5} className="right-[17%] top-14 -z-10 hidden md:block" />
       <div className="mx-auto max-w-6xl">
         <SectionTitle id="lp-cases-title" className="max-w-2xl">
           When to use a Pact

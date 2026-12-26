@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { Cube } from './Cube';
 import { SectionTitle } from './parts';
 
 // Answers describe only what the product does today. Native <details>, so every
@@ -36,9 +37,13 @@ const QA: { q: string; a: string }[] = [
 
 export function Faq() {
   return (
-    <section id="faq" aria-labelledby="lp-faq-title" className="border-t border-hairline px-5 py-20 sm:py-28">
+    <section id="faq" aria-labelledby="lp-faq-title" className="lp-wash-flip relative isolate overflow-x-clip px-5 py-20 sm:py-28">
       <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-        <SectionTitle id="lp-faq-title">Questions people ask</SectionTitle>
+        <div className="relative">
+          <SectionTitle id="lp-faq-title">Questions people ask</SectionTitle>
+          <Cube kind="glass" size={84} turn={14} seconds={11} className="left-6 top-60 hidden opacity-70 lg:block" />
+          <Cube kind="ember" size={26} turn={-10} seconds={7} delay={-2} className="left-36 top-56 hidden lg:block" />
+        </div>
         <div className="divide-y divide-[var(--hairline)] border-y border-hairline">
           {QA.map((item, i) => (
             <details key={item.q} open={i === 0}>

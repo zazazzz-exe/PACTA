@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { m } from 'framer-motion';
 import { CalendarClock, Coins, Lock, ReceiptText, RotateCcw, type LucideIcon } from 'lucide-react';
 import { EASE } from '../../components/motion/MotionProvider';
+import { Cube } from './Cube';
 import { FOCUS, SectionTitle } from './parts';
 
 // A Pact to play with. It follows the escrow contract's real rules: equal
@@ -19,6 +20,13 @@ const POINTS: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Lock, title: 'They post a bond', body: 'A deposit from the person you pay. They get it back when the Pact is complete.' },
   { icon: CalendarClock, title: 'A deadline has your back', body: 'If the work stops, you can take back what was not released, plus the bond.' },
   { icon: ReceiptText, title: 'It is all on record', body: 'Every deposit and release is a Stellar transaction that anyone can look up.' },
+];
+
+// Below the card on small screens, beside it on wide ones.
+const CUBES = [
+  { size: 92, turn: -12, rise: 14, seconds: 10, className: 'lp-cube-small left-[14%] -bottom-[52px] xl:-left-[132px] xl:bottom-auto xl:top-10' },
+  { size: 74, turn: 14, rise: 12, seconds: 9, delay: -4, className: 'lp-cube-small left-[45%] -bottom-[52px] xl:-right-[118px] xl:bottom-auto xl:left-auto xl:top-[42%]' },
+  { size: 58, turn: -8, rise: 10, seconds: 8, delay: -2, className: 'lp-cube-small left-[76%] -bottom-[52px] xl:-left-[96px] xl:bottom-10' },
 ];
 
 export function TryPact() {
@@ -47,7 +55,7 @@ export function TryPact() {
   const inPlace = (p: Place) => ({ bars: MILESTONES.map((_, i) => i).filter((i) => owner(i) === p), bond: bondOwner === p });
 
   return (
-    <section id="pacts" aria-labelledby="lp-pacts-title" data-tour="proof" className="relative overflow-hidden px-5 py-20 sm:py-28">
+    <section id="pacts" aria-labelledby="lp-pacts-title" data-tour="proof" className="lp-wash-flip relative overflow-hidden px-5 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto max-w-3xl text-center">
           <SectionTitle id="lp-pacts-title">Try a Pact. Release the money yourself.</SectionTitle>
@@ -57,6 +65,10 @@ export function TryPact() {
         </div>
 
         <div className="lp-vault relative isolate mx-auto mt-12 max-w-4xl">
+          {/* One cube for each milestone: it lights up when the milestone is released. */}
+          {MILESTONES.map((name, i) => (
+            <Cube key={name} kind={i < released ? 'ember' : 'glass'} {...CUBES[i]} />
+          ))}
         <div className="lp-card lp-lit-edge relative rounded-card p-5 sm:p-8">
           <span key={`${released}-${refunded}`} aria-hidden className={`pointer-events-none absolute inset-0 rounded-card ${released || refunded ? 'lp-flash' : ''}`} />
           <p className="text-[13px] font-semibold text-slate">Example only. No real or test money moves here.</p>
