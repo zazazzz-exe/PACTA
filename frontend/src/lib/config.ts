@@ -4,6 +4,9 @@ import { TESTNET } from './networks';
 // Deployed PACTA escrow on Stellar testnet (captured in Phase 2).
 // The contract is token-agnostic; the demo settles in the native XLM SAC.
 export const CONTRACT_ID = 'CDES4GTFPX3QLQYGNK3MEE2HKXSNS23KR5UDDURSBE4TJKAZYJP4BPI5';
+// Passkey wallet factory on testnet. The relayer keeps its own copy (it does not
+// import frontend code); walletFactory.test.ts checks that they match.
+export const WALLET_FACTORY_ID = 'CA7T6IFUAUPDVPQUMEVQD2EYRIAV3UN3WNGI5PO7NPFQMALM4FFPESXA';
 export const TOKEN_ADDRESS = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 
 // Read-only simulations still need an existing, funded source account (the RPC

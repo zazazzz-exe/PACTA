@@ -76,11 +76,9 @@ export function checkContrast(cssText: string): PairResult[] {
   const css = cssText.split(String.fromCharCode(13)).join('');
   const shared = blockVars(css, ':root {\n  /* proof panel');
   const themes: Record<string, Vars> = {
-    dark: { ...shared, ...blockVars(css, ":root,\n:root[data-theme='dark'],\n.lp") },
+    dark: { ...shared, ...blockVars(css, ":root,\n:root[data-theme='dark']") },
     light: { ...shared, ...blockVars(css, ":root[data-theme='light']") },
   };
-  // The landing page (.lp) uses the dark tokens, even inside a light-theme app.
-  themes.landing = { ...shared, ...blockVars(css, '\n.lp {') };
   const results: PairResult[] = [];
 
   for (const [theme, v] of Object.entries(themes)) {
@@ -134,6 +132,22 @@ export function checkContrast(cssText: string): PairResult[] {
     push('on-accent', 'accent', col('on-accent'), col('accent'), BODY);
     push('on-accent', 'accent-deep', col('on-accent'), col('accent-deep'), BODY);
     for (const [bg, bgc] of surfaces.filter(([n]) => !n.startsWith('balance'))) push('accent (focus ring)', bg, col('accent'), bgc, LARGE);
+  }
+
+  // The landing page: the same tokens, but text may sit on a background tinted by
+  // the orange light, up to --aura-text of the electric orange over the canvas.
+  for (const [theme, selector] of [
+    ['dark', '\n.lp {'],
+    ['light', ":root[data-theme='light'] .lp {"],
+  ] as const) {
+    const v = themes[theme];
+    const aura = Number(blockVars(css, selector)['aura-text']);
+    if (!(aura > 0)) throw new Error(`landing ${theme}: missing token --aura-text`);
+    const lit = over(parseColor(v.pact), parseColor(v.canvas), aura);
+    for (const fg of ['ink', 'slate', 'fog', 'accent-text', 'pact-text']) {
+      const ratio = contrastRatio(parseColor(v[fg]), lit);
+      results.push({ theme: `landing ${theme}`, fg, bg: 'canvas lit by orange', ratio, need: BODY, ok: ratio >= BODY });
+    }
   }
 
   // Always-dark proof panel.

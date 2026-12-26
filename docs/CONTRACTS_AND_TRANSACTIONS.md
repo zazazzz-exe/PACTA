@@ -117,6 +117,12 @@ Stellar Expert page.
 | 2 | `create_agreement` | [dd096925...31cc](https://stellar.expert/explorer/testnet/tx/dd096925745c4d7fc242455951317c857614e9d6d69d9aed83142bad648731cc) |
 | 3 | `create_agreement` | [b4ee7b69...9ea2](https://stellar.expert/explorer/testnet/tx/b4ee7b696188e23575ad3a78ab38a3463f9193be87ed1dc27b62a4daca479ea2) |
 
+### Full test Pact (2026-12-26)
+
+Pact #6 on version 3, run from creation to completion with two throwaway accounts to
+measure fees. All six transactions and their fees are in
+[evidence/landing-fees.md](evidence/landing-fees.md).
+
 ### Version 2 (2026-07-26)
 
 | # | Call | Transaction |

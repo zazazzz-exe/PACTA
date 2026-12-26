@@ -1,117 +1,175 @@
-/* Landing page only (.lp). Owner-approved exception to the calm app rules:
-   gentle floating, a marquee, flow particles and one soft glow behind the hero
-   logo are allowed here. Colors come from the tokens in index.css.
-   Everything animates transform/opacity only, and all of it stops under
-   prefers-reduced-motion (content stays fully readable and usable). */
+/* Landing page only (.lp). Colors come from the tokens in index.css; the page
+   follows the dark or light theme. Its orange light is brighter than the app's
+   on purpose (docs/brand/BRAND.md, "Landing page").
+   Everything is visible without JavaScript: scripts only hide things that are
+   still off screen, then bring them in. All motion stops under
+   prefers-reduced-motion. */
 
-.lp .lp-hero-bg { background: linear-gradient(180deg, rgb(var(--deep)) 0%, rgb(var(--canvas)) 100%); }
+html:has(.lp) { scroll-behavior: smooth; }
+.lp section[id] { scroll-margin-top: 72px; }
 
-.lp .lp-glass { background: rgb(var(--mist)); border: 1px solid var(--hairline-strong); }
+/* Theme-specific artwork: both versions are in the HTML, one is shown. The
+   hidden one is loading="lazy", so the browser never downloads it. */
+:root[data-theme='light'] .lp .lp-dark-only { display: none; }
+:root:not([data-theme='light']) .lp .lp-light-only { display: none; }
+
+/* ---- Orange light ---- */
+
+/* The aura is bright only behind artwork (--aura) and falls off quickly. Where it
+   can reach text it stays under --aura-text. */
+.lp .lp-hero {
+  background:
+    radial-gradient(44rem 30rem at 4% -6%, rgb(var(--accent) / 0.2), transparent 72%),
+    rgb(var(--canvas));
+}
+.lp .lp-aura::before {
+  content: '';
+  position: absolute;
+  inset: -12% -22%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(var(--pact) / var(--aura)), rgb(var(--pact) / calc(var(--aura) * 0.55)) 34%, rgb(var(--pact) / var(--aura-text)) 70%, transparent);
+}
+.lp .lp-vault::before {
+  content: '';
+  position: absolute;
+  inset: -4rem -16%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(var(--pact) / var(--aura)), rgb(var(--pact) / calc(var(--aura) * 0.6)) 66%, rgb(var(--pact) / var(--aura-text)) 88%, transparent);
+}
+.lp .lp-ember-side {
+  background: radial-gradient(46rem 28rem at 102% 40%, rgb(var(--pact) / var(--aura-text)), transparent 76%);
+}
+.lp .lp-sunrise {
+  background:
+    radial-gradient(70% 15rem at 50% 104%, rgb(var(--pact)), rgb(var(--pact) / 0.72) 36%, rgb(var(--pact) / 0.2) 72%, transparent),
+    rgb(var(--paper));
+}
+
+/* A live wire along the top edge of a section, spilling a little light down */
+.lp .lp-wire { position: relative; }
+.lp .lp-wire::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(var(--pact)) 22%, rgb(var(--pact)) 78%, transparent);
+  filter: drop-shadow(0 0 6px rgb(var(--pact) / 0.9)) drop-shadow(0 0 22px rgb(var(--pact) / 0.7));
+}
+.lp .lp-wire-spill { background: linear-gradient(180deg, rgb(var(--pact) / var(--aura-text)), transparent 24rem); }
+
+/* Big orange words glow like a lit sign */
+.lp .lp-neon { color: rgb(var(--pact-line)); text-shadow: 0 0 34px rgb(var(--pact) / 0.6); }
+:root[data-theme='light'] .lp .lp-neon { text-shadow: 0 0 30px rgb(var(--pact) / 0.35); }
+
+/* Orange parts that are lit: milestone bars, icons, the vault */
+.lp .lp-lit { box-shadow: 0 0 14px rgb(var(--pact) / 0.65), 0 0 34px rgb(var(--pact) / 0.3); }
+.lp .lp-lit-edge {
+  border-color: rgb(var(--pact-line) / 0.75);
+  box-shadow: 0 0 0 1px rgb(var(--pact) / 0.25), 0 0 40px rgb(var(--pact) / 0.28), inset 0 0 40px rgb(var(--pact) / 0.07);
+}
 
 .lp .lp-card { background: rgb(var(--paper)); border: 1px solid var(--card-border); }
 
-/* The one hero glow: orange from the logo's top left, blue from its bottom right */
-.lp .lp-logo-glow::before {
-  content: '';
-  position: absolute;
-  inset: -60%;
-  background:
-    radial-gradient(36% 36% at 40% 42%, rgb(var(--pact) / 0.3), transparent),
-    radial-gradient(36% 36% at 62% 60%, rgb(var(--accent) / 0.35), transparent);
+/* ---- Phones with real app screens ---- */
+.lp .lp-phone {
+  overflow: hidden;
+  border-radius: 34px;
+  border: 7px solid #05070C;
+  background: rgb(var(--canvas));
+  box-shadow: 0 0 0 1px rgb(var(--ink) / 0.16), var(--shadow-pop);
+}
+.lp .lp-phone img { display: block; width: 100%; height: auto; }
+:root[data-theme='light'] .lp .lp-phone img.lp-dark-only,
+:root:not([data-theme='light']) .lp .lp-phone img.lp-light-only { display: none; }
+
+/* A phone cut off by its container fades out where nothing follows it */
+@media (max-width: 767px) {
+  .lp .lp-phone-cut { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
 }
 
-/* Gentle floating (hero mockup and badges) */
+/* ---- Reveal on scroll (parts.tsx) ---- */
+.lp .lp-reveal { transition: opacity 0.6s var(--ease-out-soft), transform 0.6s var(--ease-out-soft); }
+.lp .lp-reveal.lp-wait { opacity: 0; transform: translate3d(0, 24px, 0); transition: none; }
+
+/* ---- Gentle floating (hero) ---- */
 @keyframes lp-float {
   0%, 100% { transform: translate3d(0, 0, 0); }
   50% { transform: translate3d(0, -10px, 0); }
 }
-@keyframes lp-float-sm {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(0, -6px, 0) rotate(-1.5deg); }
-}
 .lp .lp-float { animation: lp-float 7s ease-in-out infinite; }
-.lp .lp-float-a { animation: lp-float-sm 6s ease-in-out infinite; }
-.lp .lp-float-b { animation: lp-float-sm 7.5s ease-in-out infinite 0.8s; }
-.lp .lp-float-c { animation: lp-float-sm 8.5s ease-in-out infinite 1.6s; }
+.lp .lp-float-b { animation: lp-float 8.5s ease-in-out infinite 0.8s; }
 
-/* Particles drifting upward */
-@keyframes lp-rise {
-  0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  15% { opacity: 0.8; }
-  85% { opacity: 0.6; }
-  100% { transform: translate3d(0, -220px, 0); opacity: 0; }
-}
-.lp .lp-particle {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgb(var(--accent-text));
-  animation: lp-rise linear infinite;
-}
-
-/* Marquee */
-@keyframes lp-marquee {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-50%, 0, 0); }
-}
-.lp .lp-marquee-track { animation: lp-marquee 40s linear infinite; }
-.lp .lp-marquee:hover .lp-marquee-track { animation-play-state: paused; }
-
-/* Payment flow: a fund particle travels along a connector once the flow is in view */
-@keyframes lp-travel {
-  0% { left: 0%; opacity: 0; }
-  10% { opacity: 1; }
-  90% { opacity: 1; }
-  100% { left: 100%; opacity: 0; }
-}
+/* ---- Payment flow: one light travels from the first step to the last ----
+   Each connector owns a third of the cycle (--i is its position), so the light
+   leaves one connector as it enters the next. */
 .lp { --flow: var(--accent-text); }
 .lp .lp-flow-pact { --flow: var(--pact-line); }
-.lp .lp-connector { position: relative; height: 2px; background: rgb(var(--flow) / 0.22); overflow: visible; }
-.lp .lp-connector-line { background: rgb(var(--flow)); }
-.lp .lp-connector-fill {
-  position: absolute; inset: 0; transform-origin: left center;
+.lp .lp-connector { position: relative; background: rgb(var(--flow) / 0.28); }
+@keyframes lp-travel-x {
+  0% { left: 0; opacity: 0; }
+  4% { opacity: 1; }
+  29% { opacity: 1; }
+  33%, 100% { left: 100%; opacity: 0; }
+}
+@keyframes lp-travel-y {
+  0% { top: 0; opacity: 0; }
+  4% { opacity: 1; }
+  29% { opacity: 1; }
+  33%, 100% { top: 100%; opacity: 0; }
+}
+.lp .lp-light {
+  position: absolute;
+  border-radius: 999px;
   background: rgb(var(--flow));
+  box-shadow: 0 0 10px 2px rgb(var(--flow) / 0.9), 0 0 28px 6px rgb(var(--flow) / 0.45);
+  opacity: 0;
+  animation: 4.2s linear calc(var(--i) * 1.4s) infinite;
 }
-.lp .lp-fund {
-  position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 999px;
-  background: rgb(var(--flow));
-  animation: lp-travel 2.4s ease-in-out infinite;
+.lp .lp-light-x { top: 50%; width: 18px; height: 6px; margin: -3px 0 0 -9px; animation-name: lp-travel-x; }
+.lp .lp-light-y { left: 50%; width: 6px; height: 12px; margin: -6px 0 0 -3px; animation-name: lp-travel-y; }
+
+/* The step the light has just reached flares */
+@keyframes lp-arrive {
+  0%, 100% { box-shadow: 0 0 0 rgb(var(--flow) / 0); }
+  6% { box-shadow: 0 0 18px 3px rgb(var(--flow) / 0.75), 0 0 48px 10px rgb(var(--flow) / 0.35); }
+  30% { box-shadow: 0 0 0 rgb(var(--flow) / 0); }
+}
+.lp .lp-node { animation: lp-arrive 4.2s ease-out calc(var(--i) * 1.4s) infinite backwards; }
+
+/* ---- Try a Pact ---- */
+@keyframes lp-flash {
+  0% { box-shadow: 0 0 0 1px rgb(var(--pact) / 0.9), 0 0 90px rgb(var(--pact) / 0.75); }
+  100% { box-shadow: 0 0 0 1px rgb(var(--pact) / 0), 0 0 0 rgb(var(--pact) / 0); }
+}
+.lp .lp-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: lp-flash 0.9s ease-out both;
 }
 
-/* QR scanning line */
-@keyframes lp-scan {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, 96px, 0); }
+/* ---- FAQ: native <details>, so answers are in the page without JavaScript ---- */
+.lp details > summary { list-style: none; cursor: pointer; }
+.lp details > summary::-webkit-details-marker { display: none; }
+.lp details .lp-plus { transition: transform 0.2s var(--ease-out-soft); }
+.lp details[open] .lp-plus { transform: rotate(45deg); }
+@supports (interpolate-size: allow-keywords) {
+  .lp details { interpolate-size: allow-keywords; }
+  .lp details::details-content {
+    height: 0;
+    overflow: hidden;
+    transition: height 0.25s var(--ease-out-soft), content-visibility 0.25s allow-discrete;
+  }
+  .lp details[open]::details-content { height: auto; }
 }
-.lp .lp-scan { animation: lp-scan 3.2s ease-in-out infinite; }
-
-/* Swap arrows */
-@keyframes lp-swap {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(180deg); }
-}
-.lp .lp-swap { animation: lp-swap 4s ease-in-out infinite; }
-
-/* Upward arrow pulse */
-@keyframes lp-up {
-  0%, 100% { transform: translate3d(0, 2px, 0); opacity: 0.85; }
-  50% { transform: translate3d(0, -4px, 0); opacity: 1; }
-}
-.lp .lp-up { animation: lp-up 2.4s ease-in-out infinite; }
-
-/* Network light trails (trust section) */
-@keyframes lp-trail { to { stroke-dashoffset: -240; } }
-.lp .lp-trail { stroke-dasharray: 14 226; animation: lp-trail 6s linear infinite; }
-
-.lp .lp-no-scrollbar { scrollbar-width: none; }
-.lp .lp-no-scrollbar::-webkit-scrollbar { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lp .lp-float, .lp .lp-float-a, .lp .lp-float-b, .lp .lp-float-c,
-  .lp .lp-marquee-track, .lp .lp-fund, .lp .lp-scan, .lp .lp-swap, .lp .lp-up,
-  .lp .lp-trail {
-    animation: none !important;
-  }
-  .lp .lp-particle, .lp .lp-fund { display: none; }
+  html:has(.lp) { scroll-behavior: auto; }
+  .lp .lp-float, .lp .lp-float-b, .lp .lp-node, .lp .lp-flash::after { animation: none !important; }
+  .lp .lp-light { display: none; }
 }
