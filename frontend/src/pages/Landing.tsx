@@ -12,6 +12,7 @@ import { UseCases } from './landing/UseCases';
 import { Features } from './landing/Features';
 import { Trust } from './landing/Trust';
 import { HowItWorks } from './landing/HowItWorks';
+import { Instaward } from './landing/Instaward';
 import { Faq } from './landing/Faq';
 import { FinalCta } from './landing/FinalCta';
 import { LandingFooter } from './landing/LandingFooter';
@@ -50,6 +51,7 @@ export function Landing() {
         <Features />
         <Trust />
         <HowItWorks />
+        <Instaward />
         <Faq />
         <FinalCta />
       </div>
