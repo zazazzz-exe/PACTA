@@ -135,18 +135,24 @@ export function checkContrast(cssText: string): PairResult[] {
   }
 
   // The landing page: the same tokens, but text may sit on a background tinted by
-  // the orange light, up to --aura-text of the electric orange over the canvas.
+  // the orange light, up to --aura-text of the electric orange over the canvas, or
+  // by the blue light, up to --tide-text.
   for (const [theme, selector] of [
     ['dark', '\n.lp {'],
     ['light', ":root[data-theme='light'] .lp {"],
   ] as const) {
     const v = themes[theme];
-    const aura = Number(blockVars(css, selector)['aura-text']);
-    if (!(aura > 0)) throw new Error(`landing ${theme}: missing token --aura-text`);
-    const lit = over(parseColor(v.pact), parseColor(v.canvas), aura);
-    for (const fg of ['ink', 'slate', 'fog', 'accent-text', 'pact-text']) {
-      const ratio = contrastRatio(parseColor(v[fg]), lit);
-      results.push({ theme: `landing ${theme}`, fg, bg: 'canvas lit by orange', ratio, need: BODY, ok: ratio >= BODY });
+    for (const [light, token, name, texts] of [
+      ['pact', 'aura-text', 'orange', ['ink', 'slate', 'fog', 'accent-text', 'pact-text']],
+      ['accent', 'tide-text', 'blue', ['ink', 'slate', 'accent-text']],
+    ] as const) {
+      const most = Number(blockVars(css, selector)[token]);
+      if (!(most > 0)) throw new Error(`landing ${theme}: missing token --${token}`);
+      const lit = over(parseColor(v[light]), parseColor(v.canvas), most);
+      for (const fg of texts) {
+        const ratio = contrastRatio(parseColor(v[fg]), lit);
+        results.push({ theme: `landing ${theme}`, fg, bg: `canvas lit by ${name}`, ratio, need: BODY, ok: ratio >= BODY });
+      }
     }
   }
 

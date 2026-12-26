@@ -19,7 +19,7 @@ html:has(.lp) { scroll-behavior: smooth; }
    can reach text it stays under --aura-text. */
 .lp .lp-hero {
   background:
-    radial-gradient(44rem 30rem at 4% -6%, rgb(var(--accent) / 0.2), transparent 72%),
+    radial-gradient(44rem 30rem at 4% -6%, rgb(var(--accent) / var(--tide-text)), transparent 72%),
     rgb(var(--canvas));
 }
 .lp .lp-aura::before {
@@ -46,6 +46,46 @@ html:has(.lp) { scroll-behavior: smooth; }
     radial-gradient(70% 15rem at 50% 104%, rgb(var(--pact)), rgb(var(--pact) / 0.72) 36%, rgb(var(--pact) / 0.2) 72%, transparent),
     rgb(var(--paper));
 }
+
+/* Slow blue and orange light across the whole top section. The orange is
+   brighter only on wide screens, where it stays beside the text. */
+.lp .lp-drift {
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(34rem 26rem at 30% 92%, rgb(var(--accent) / var(--tide-text)), transparent 74%),
+    radial-gradient(40rem 34rem at 92% 14%, rgb(var(--pact) / var(--drift-pact, var(--aura-text))), transparent 74%),
+    radial-gradient(30rem 22rem at 60% 6%, rgb(var(--accent) / var(--tide-text)), transparent 74%);
+  animation: lp-drift 26s ease-in-out infinite alternate;
+}
+@media (min-width: 1200px) { .lp .lp-drift { --drift-pact: 0.2; } }
+@keyframes lp-drift {
+  from { transform: translate3d(-2%, -1.5%, 0); }
+  to { transform: translate3d(3%, 2.5%, 0) scale(1.06); }
+}
+
+/* ---- Floating cubes (Cube.tsx) ---- */
+.lp .lp-cube {
+  position: absolute;
+  pointer-events: none;
+  transform: rotate(var(--turn));
+  animation: lp-cube 9s ease-in-out infinite;
+}
+@keyframes lp-cube {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--turn)); }
+  50% { transform: translate3d(0, var(--rise), 0) rotate(calc(var(--turn) + 7deg)); }
+}
+.lp .lp-cube svg { display: block; overflow: visible; }
+.lp .lp-cube path { stroke-linejoin: round; stroke-width: 2; }
+.lp .lp-cube-glass .lp-cube-top { fill: rgb(var(--accent-text) / 0.3); stroke: rgb(var(--accent-text) / 0.7); }
+.lp .lp-cube-glass .lp-cube-left { fill: rgb(var(--accent) / 0.2); stroke: rgb(var(--accent-text) / 0.42); }
+.lp .lp-cube-glass .lp-cube-right { fill: rgb(var(--accent) / 0.1); stroke: rgb(var(--pact) / 0.6); }
+.lp .lp-cube-ember .lp-cube-top { fill: #FF9A66; stroke: #FF9A66; }
+.lp .lp-cube-ember .lp-cube-left { fill: rgb(var(--pact)); stroke: rgb(var(--pact)); }
+.lp .lp-cube-ember .lp-cube-right { fill: #C93C08; stroke: #C93C08; }
+.lp .lp-cube-ember svg { filter: drop-shadow(0 0 10px rgb(var(--pact) / 0.65)) drop-shadow(0 0 30px rgb(var(--pact) / 0.4)); }
 
 /* A live wire along the top edge of a section, spilling a little light down */
 .lp .lp-wire { position: relative; }
@@ -170,6 +210,6 @@ html:has(.lp) { scroll-behavior: smooth; }
 
 @media (prefers-reduced-motion: reduce) {
   html:has(.lp) { scroll-behavior: auto; }
-  .lp .lp-float, .lp .lp-float-b, .lp .lp-node, .lp .lp-flash::after { animation: none !important; }
+  .lp .lp-drift, .lp .lp-cube, .lp .lp-float, .lp .lp-float-b, .lp .lp-node, .lp .lp-flash::after { animation: none !important; }
   .lp .lp-light { display: none; }
 }
