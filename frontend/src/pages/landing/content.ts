@@ -19,32 +19,3 @@ export const FEES: { step: string; xlm: number; tx: string }[] = [
   { step: 'Release a milestone', xlm: 0.0008406, tx: 'cf1c4c11d6318d1cc863617304d378c797df2304c3d28bef62b2d5630662c56b' },
   { step: 'Final release, bond returned', xlm: 0.0110458, tx: '79e4aeeff9d797033274f58a5b5c850e386d04a53d85e48c6de20a37554bd120' },
 ];
-
-// INSTAWARD: update `state` and `note` as each deliverable moves.
-export type DeliverableState = 'done' | 'active' | 'next';
-export const DELIVERABLES: { title: string; body: string; state: DeliverableState; note: string }[] = [
-  {
-    title: 'Passkey smart wallet',
-    body: 'Sign in with a fingerprint or face instead of a seed phrase.',
-    state: 'active',
-    note: 'Contract on testnet, app next',
-  },
-  {
-    title: 'Pay by phone number',
-    body: 'Send to a verified phone number. PACTA stores only a scrambled code, never the number.',
-    state: 'active',
-    note: 'Built on testnet, passkey support next',
-  },
-  {
-    title: 'Claim by phone',
-    body: 'Pay someone who has not signed up yet. They claim it, or you take it back after a set time.',
-    state: 'next',
-    note: 'Planned for January 2027',
-  },
-  {
-    title: 'Tests, guides and evidence',
-    body: 'Full tests on testnet, open guides, and a public record of every contract and transaction.',
-    state: 'next',
-    note: 'Planned for January 2027',
-  },
-];

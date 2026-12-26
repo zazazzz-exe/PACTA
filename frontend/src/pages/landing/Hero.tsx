@@ -13,7 +13,7 @@ export function Hero() {
             className={`inline-flex min-h-tap items-center gap-2 rounded-pill border border-pact-line bg-canvas px-4 text-[14px] font-bold text-pact shadow-[0_0_24px_rgb(var(--pact)/0.35)] transition hover:bg-pact-soft ${FOCUS}`}
           >
             <Award size={17} aria-hidden />
-            Stellar Instaward recipient
+            Part of the Stellar Instawards
           </SectionLink>
           <h1 id="lp-hero-title" className="mt-6 text-[43px] font-bold leading-[1.02] tracking-[-0.035em] text-ink sm:text-[62px] lg:text-[70px]">
             Payments made <span className="text-accent">simple.</span>
