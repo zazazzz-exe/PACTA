@@ -10,10 +10,11 @@ Navy and white carry the screen. Electric blue moves money. Electric orange mean
 | Logo master, 1024px | `docs/brand/pacta-logo-1024.png` | Posts and print. The same drawing with the P filled white, because the source has a transparent P |
 | Logo, 192px | `frontend/public/brand/pacta-logo.png` | Header, footer, splash |
 | Logo, 640px | `frontend/public/brand/pacta-logo-640.png` | Landing page hero |
-| Simplified mark | `frontend/public/pacta-icon.svg` | White P on flat orange `#FF5F1F`. Favicon, app icons, anything under 48px |
+| Simplified mark | `frontend/public/pacta-icon.svg` | White P on flat orange `#FF5F1F`. Installed-app icons and small marks inside the app |
+| Tab icon | `frontend/public/favicon.ico`, `favicon-16x16.png`, `-32x32`, `-96x96` | The full cube, trimmed to its edges (owner decision, 2026-12-26) |
 | Link preview | `frontend/public/og-image.png` | 1200 x 630, "Payments made simple. Protection made certain." |
 
-The full logo blurs below about 24px, so small icons use the simplified mark. Keep clear space around the logo of at least a quarter of its width.
+The full logo blurs below about 24px, so small icons use the simplified mark. The browser tab is the one exception. Keep clear space around the logo of at least a quarter of its width.
 
 The logo gradient, about `#F5A21F` to `#E2272B`, belongs to the logo and the one hero mark on the landing page. It never appears on text, buttons or cards.
 
@@ -75,7 +76,22 @@ At most two glowing elements per screen: one blue button and one orange Pact ele
 | `shadow-glow` | `0 0 20px rgba(69,98,242,0.35)` | 0.18 |
 | `shadow-glow-pact` | `0 0 20px rgba(255,95,31,0.30)` | 0.15 |
 
-A glow pulses only on a Pact that is waiting for a release, and holds still when reduced motion is on. The landing page hero may have one soft glow behind the logo.
+A glow pulses only on a Pact that is waiting for a release, and holds still when reduced motion is on. The landing page has its own rules, below.
+
+## Landing page
+
+Owner decision, 2026-12-26. The landing page follows the light or dark theme and runs a brighter orange than the app. Only here:
+
+- Any number of orange parts may glow: Pact buttons, milestone bars, the Pact card, and large orange words (`.lp-neon`).
+- Orange light may sit in the background: behind the phones, behind the "Try a Pact" card, along section edges, and in the closing panel.
+- The Instaward section is orange too, although it is not a Pact.
+
+Limits that still hold:
+
+- Text never sits on more than `--aura-text` of orange (14% in dark, 5% in light). `scripts/check-contrast.ts` tests this.
+- Small text does not glow, and orange buttons keep dark text.
+- The background light is flat electric orange, never the logo gradient.
+- Motion stops under prefers-reduced-motion, and nothing needs JavaScript to be visible.
 
 ## Do and don't
 
@@ -92,6 +108,6 @@ A glow pulses only on a Pact that is waiting for a release, and holds still when
 ## Images
 
 - `docs/brand/screens/`: every screen in dark and light, at 390px and desktop.
-- `docs/brand/before-after/`: Home, Send, Pact detail and the landing page, before and after.
+- `docs/brand/before-after/`: Home, Send, Pact detail and the landing page, before and after the rebrand.
 
 Screens were taken on testnet in the read-only preview. No Pact on testnet was funded at the time, so in the Home, Pacts and Pact detail images Pact #1 is shown as an example of an active Pact with 2 of 4 milestones released. Label it as an example if you post it.
