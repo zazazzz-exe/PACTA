@@ -94,6 +94,10 @@ export default function App() {
   const { start } = useTour();
   const { address } = useWallet();
   const [scrolled, setScrolled] = useState(false);
+  // The install banner depends on the device, so it waits for the browser: the
+  // static landing page and the first browser render must be identical.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -148,15 +152,15 @@ export default function App() {
       <NetworkGuard />
       <LockNotice />
       <OutboxBar />
-      <InstallPrompt variant="banner" />
+      {mounted && <InstallPrompt variant="banner" />}
 
       <main
         className={`relative z-10 flex-1 ${
           route.name === 'landing' ? '' : 'px-5 pt-6 sm:pt-8'
         } ${showTabs ? NAV_SPACE : route.name === 'landing' ? '' : 'pb-6 sm:pb-8'}`}
       >
+        {route.name === 'landing' ? <Landing /> : (
         <PageTransition routeKey={key}>
-          {route.name === 'landing' && <Landing />}
           {route.name === 'dashboard' && <Dashboard />}
           {route.name === 'create' && (net.supportsPacts ? <CreateAgreement /> : <PactsUnavailableNotice />)}
           {route.name === 'detail' && (net.supportsPacts ? <AgreementDetail id={route.id} /> : <PactsUnavailableNotice />)}
@@ -169,6 +173,7 @@ export default function App() {
           {route.name === 'activity' && <Activity />}
           {route.name === 'profile' && <Profile />}
         </PageTransition>
+        )}
       </main>
 
       {!address && route.name !== 'landing' && (

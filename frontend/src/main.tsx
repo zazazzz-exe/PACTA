@@ -1,5 +1,5 @@
 import { StrictMode, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { MotionProvider } from './components/motion/MotionProvider';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
@@ -174,7 +174,17 @@ function WalletProvider({ children }: { children: ReactNode }) {
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 
-const root = createRoot(document.getElementById('root')!);
+// The landing page arrives as finished HTML (scripts/prerender.mjs) and is taken
+// over in place. Every other route starts from an empty root.
+const container = document.getElementById('root')!;
+const takeOver = container.hasAttribute('data-prerendered') && parseHash().name === 'landing';
+if (!takeOver) container.replaceChildren();
+document.getElementById('splash')?.remove();
+document.documentElement.removeAttribute('data-boot');
+
+const root: Pick<Root, 'render'> = takeOver
+  ? { render: (tree) => void hydrateRoot(container, tree) }
+  : createRoot(container);
 
 // Dev-only design gallery (#/design on the Vite dev server). import.meta.env.DEV
 // is false in production builds, so this branch and its import are removed.

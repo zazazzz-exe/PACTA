@@ -19,4 +19,11 @@
     } catch (e2) {}
   }
   document.documentElement.setAttribute('data-theme', theme);
+
+  // index.html contains the finished landing page. On a wallet screen (#/home and
+  // so on, or a return from identity verification) show the logo instead until
+  // the app starts. src/main.tsx removes this mark.
+  if (/^#\/./.test(location.hash) || (location.search + location.hash).indexOf('verificationSessionId=') !== -1) {
+    document.documentElement.setAttribute('data-boot', 'app');
+  }
 })();
