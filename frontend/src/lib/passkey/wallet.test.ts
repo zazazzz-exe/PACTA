@@ -5,7 +5,7 @@ import { TESTNET } from '../networks';
 import { fakeAuthenticator } from './testing';
 
 const relay = vi.hoisted(() => ({ create: vi.fn(), submitAuth: vi.fn() }));
-vi.mock('../relay', () => ({ relayCreateWallet: relay.create, relaySubmitAuth: relay.submitAuth }));
+vi.mock('../relay', () => ({ RelayError: class extends Error {}, relayCreateWallet: relay.create, relaySubmitAuth: relay.submitAuth }));
 
 import { walletAddressFor } from './address';
 import { savedWallet } from './store';
@@ -200,6 +200,17 @@ describe('backup passkeys', () => {
     const allowed = spy.mock.calls[0][0]!.publicKey!.allowCredentials!.map((c) => toBase64Url(c.id as Uint8Array));
     expect(allowed).toEqual([toBase64Url(dev.passkeys[1].id)]);
     expect(chain.get(address)).toHaveLength(1);
+  });
+
+  it('asks only for the approval when that step failed the first time', async () => {
+    const { address } = await signUp();
+    relay.submitAuth.mockRejectedValueOnce(new Error('network'));
+    await expect(addOnNewDevice()).rejects.toThrow('network');
+    dev.prompts.length = 0;
+    await addPasskey();
+    expect(dev.prompts).toEqual(['get']);
+    expect(dev.passkeys).toHaveLength(2);
+    expect(chain.get(address)).toHaveLength(2);
   });
 
   it('does not put a second passkey for the wallet on the same device', async () => {

@@ -70,3 +70,43 @@ test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 The frozen escrow is unchanged: `pacta_escrow.wasm` built before and after adding the
 new crates has the same SHA-256,
 `4ef549c6c138293b52cbd9e459e65b086be0ffc2412123a0682044a43a95a764`.
+
+## App side on testnet, 2027-01-02 (Week 2)
+
+Run with the app in a desktop browser and the relayer code from this branch, on one
+computer. The passkeys came from the browser's built-in test authenticator, not a phone,
+and the relayer used a temporary log instead of the database. The Pact steps called the
+app's own wallet code directly, because the identity check for passkey wallets was not
+built yet. The phone recording is a separate item.
+
+### A full Pact from a wallet with 0 XLM
+Wallet `CBKAHZXW7YOWDTHC7P6FQ3E7QC6RF6U2PA3GT43QUIJFHQ5K7WTKWJSD` (sender), recipient
+`GB2LSAUMCPIITG7OY36IY2AWMCEXC5KFAMILDVY4YFOWMVZQWDPAAXYO` (an ordinary test account).
+Balance before the Pact: 0 XLM and 3 USDC.
+
+| Step | Signed by | Transaction |
+|---|---|---|
+| Create the wallet | relayer | [00f27736](https://stellar.expert/explorer/testnet/tx/00f27736fc60a0235ad26cd19c3e446b3b80a8044a0753af43489351ce534d64) |
+| Send 0.5 USDC | passkey | [7a1ad421](https://stellar.expert/explorer/testnet/tx/7a1ad4218f407388bfea1d4939d05dce4264c6943050e7e909424adf78d08ec1) |
+| Create Pact 7 (1 USDC, 0.2 USDC bond, 2 milestones) | passkey | [e06e2472](https://stellar.expert/explorer/testnet/tx/e06e247213d217a9cdd0b9e65b5d24a6b0286a0505fb17362b2d77a43424de9a) |
+| Post bond | recipient's own key | [ee1b3703](https://stellar.expert/explorer/testnet/tx/ee1b3703ba51fedc92c2d58660beda183c150660a20732cc8a5d6db9f7c15d37) |
+| Deposit | passkey | [b7e223e5](https://stellar.expert/explorer/testnet/tx/b7e223e5acd98c5d87ca040f7cddda3728852c78994d633e58587e8f1b494f0f) |
+| Release milestone 1 | passkey | [0cd33d77](https://stellar.expert/explorer/testnet/tx/0cd33d77f136c03667ed969b9e697ca3dc8cc0550d662d2cfee7c8ec994ed5e8) |
+| Release milestone 2, which completes the Pact | passkey | [2d6306f4](https://stellar.expert/explorer/testnet/tx/2d6306f4837ea4443fccb4381f386bb06934fe2fc1953328f1dc464ff20f36bb) |
+
+Not run on testnet from a passkey wallet yet: post bond, refund, cancel and reclaim bond.
+They use the same path and are covered by the relayer tests.
+
+### Backup passkey and a lost device
+Wallet `CD7B2ZC7U5CURFV4A4AFTLZY3RFAIIR62LJUPS5DEN4K6MBBISQTGM5F`.
+
+| Step | Transaction |
+|---|---|
+| Create the wallet | [9f8217b2](https://stellar.expert/explorer/testnet/tx/9f8217b263e6649a07ef984e91d70868efc5c4a9c21448f8b5375310dda3ac88) |
+| Add a backup passkey on a second authenticator | [ad9e4be6](https://stellar.expert/explorer/testnet/tx/ad9e4be64c9605fdf18d72e70b78f2967abcc9efcdeb69bbb3aea1117c215d71) |
+| First authenticator and browser data removed; the backup alone opened the same wallet | no transaction |
+| The backup removed the lost passkey | [2cbd2b4a](https://stellar.expert/explorer/testnet/tx/2cbd2b4a76df8953c6aabbe23f7d3fcc97ffcf18f28f0c5058cf224b3dfdc056) |
+
+### Relayer channel accounts
+Five accounts, holding 0 XLM, created in
+[e2a86b13](https://stellar.expert/explorer/testnet/tx/e2a86b13541b2bacb620e17d1c0b87383a455493e992d83d0d5bba14317dea01).

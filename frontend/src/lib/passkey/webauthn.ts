@@ -11,7 +11,7 @@ const MESSAGES: Record<PasskeyErrorCode, string> = {
   closed: 'The passkey prompt was closed or timed out. Please try again.',
   exists: 'This device already has a passkey for this wallet. Choose another device or a security key.',
   no_wallet: 'We found no PACTA wallet for that passkey. Choose another passkey, or create a wallet.',
-  removed: 'That passkey was removed from this wallet. Use another one.',
+  removed: 'That passkey cannot open this wallet: it was removed, or adding it was never finished. Use another one.',
   failed: 'The passkey did not work. Please try again.',
 };
 
