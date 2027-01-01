@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logError } from '../http.js';
-import { isProduction } from './index.js';
+import { sandboxAllowed } from './index.js';
 
 // Linked-identity resolution (Phase 4b). Wallets sharing kyc_profile.identity_id
 // are one identity. A wallet is "verified" if ANY wallet in its group holds a
@@ -36,10 +36,10 @@ const COLS =
 const LEGACY_COLS =
   'wallet_address, status, masked_name, doc_type, doc_country, doc_expiry, status_updated_at, provider';
 
-// In production a sandbox ('mock') result is never a verification, even if a
+// In production, or with mainnet Pacts on, a sandbox ('mock') result is never a verification, even if a
 // preview or dev build wrote it to the same database: it reads as unverified.
 export function effectiveRow<T extends { status: GroupStatus; provider?: string | null }>(row: T): T {
-  if (row.status === 'verified' && row.provider === 'mock' && isProduction()) {
+  if (row.status === 'verified' && row.provider === 'mock' && !sandboxAllowed()) {
     return { ...row, status: 'unverified', masked_name: null, doc_expiry: null };
   }
   return row;

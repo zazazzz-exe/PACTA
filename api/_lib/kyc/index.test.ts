@@ -28,6 +28,19 @@ describe('isProduction', () => {
   });
 });
 
+describe('the sandbox is for testnet only', () => {
+  const MAINNET_ON = { VERCEL_ENV: 'preview', VITE_MAINNET_PACTS_ENABLED: 'true' };
+  it('is refused when mainnet Pacts are on, even on a preview', () => {
+    expect(kycConfigError({ ...MAINNET_ON, KYC_PROVIDER: 'mock' })).toBe('kyc_provider_mock_on_mainnet');
+    expect(kycConfigError(MAINNET_ON)).toBe('kyc_provider_unset');
+    expect(() => getProvider({ ...MAINNET_ON, KYC_PROVIDER: 'mock' })).toThrow('kyc_provider_mock_on_mainnet');
+    expect(kycConfigError({ ...MAINNET_ON, KYC_PROVIDER: 'didit' })).toBeNull();
+  });
+  it('works on a testnet preview', () => {
+    expect(kycConfigError({ VERCEL_ENV: 'preview', VITE_MAINNET_PACTS_ENABLED: 'false' })).toBeNull();
+  });
+});
+
 describe('KYC fails closed in production', () => {
   for (const [name, prod] of [['VERCEL_ENV', PROD_VERCEL], ['NODE_ENV', PROD_NODE]] as const) {
     it(`refuses an unset provider (${name})`, () => {

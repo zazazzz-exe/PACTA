@@ -15,14 +15,20 @@ export function isProduction(env: Env = process.env): boolean {
   return env.NODE_ENV === 'production';
 }
 
+// The sandbox provider is for testnet only. It is never used, and its results never
+// count, in production or in any build where mainnet Pacts are switched on.
+export function sandboxAllowed(env: Env = process.env): boolean {
+  return !isProduction(env) && env.VITE_MAINNET_PACTS_ENABLED !== 'true';
+}
+
 // Fail closed: in production KYC must run against a real provider. Returns the
 // reason KYC is unavailable, or null when the configuration is acceptable. The
 // mock provider stays the default only in development.
 export function kycConfigError(env: Env = process.env): string | null {
-  if (!isProduction(env)) return null;
+  if (sandboxAllowed(env)) return null;
   const id = (env.KYC_PROVIDER || '').trim();
   if (!id) return 'kyc_provider_unset';
-  if (id === 'mock') return 'kyc_provider_mock_in_production';
+  if (id === 'mock') return isProduction(env) ? 'kyc_provider_mock_in_production' : 'kyc_provider_mock_on_mainnet';
   return null;
 }
 
