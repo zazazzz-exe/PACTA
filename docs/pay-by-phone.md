@@ -42,6 +42,8 @@ your passkey" ([kyc.md](kyc.md)).
   database, so a database leak alone cannot reverse the hashes. Rotating the
   pepper invalidates every link, and users would have to re-verify.
 - **Codes:** also stored only as keyed hashes.
+- **The SMS provider** sees the number and the text, which is unavoidable for any SMS.
+  UniSMS keeps message logs while the account is open.
 - **Event log** (`phone_event`): records kinds, wallets, number hashes and IP
   hashes. It never holds a raw number or IP.
 
@@ -50,8 +52,15 @@ your passkey" ([kyc.md](kyc.md)).
 | `SMS_PROVIDER` | Use |
 |---|---|
 | `console` | Development. The code is written to the server log as `+63 ••• ••• 4567`, and returned to the app outside production so the flow can be finished without a phone. |
+| `unisms` | Production, Philippine numbers. [UniSMS](https://unismsapi.com) delivers the text. Needs `UNISMS_API_KEY` and `UNISMS_SENDER_ID`. |
 | `http` | Production. `POST SMS_GATEWAY_URL` with `{ "to", "text" }` and `Authorization: Bearer SMS_GATEWAY_TOKEN`. Put a telco SMS API or a self-hosted GSM modem gateway (Gammu, Kannel, an Android SMS gateway) behind that call, or add another sender in `api/_lib/phone/sms.ts`. |
 
+- **UniSMS only delivers.** PACTA still makes and checks the code. A new account's
+  starter sender name reaches Globe and DITO only and is meant for testing. Smart, TNT
+  and Sun need an approved sender name, which UniSMS gives to registered businesses and
+  organizations.
+- **Errors in the server log:** `unisms_401` (wrong key), `unisms_no_credits`,
+  `unisms_422` (refused, for example a network the sender name cannot reach).
 - **Default:** `console` outside production.
 - **Production:** refuses the console sender and no sender at all, returning
   `503 sms_unavailable`.
@@ -87,7 +96,9 @@ your passkey" ([kyc.md](kyc.md)).
 ## Settings
 
 - `PHONE_PEPPER` (required, 32+ random characters, server only)
-- `SMS_PROVIDER`, `SMS_GATEWAY_URL`, `SMS_GATEWAY_TOKEN`
+- `SMS_PROVIDER`
+- `UNISMS_API_KEY`, `UNISMS_SENDER_ID` (for `unisms`)
+- `SMS_GATEWAY_URL`, `SMS_GATEWAY_TOKEN` (for `http`)
 - `FEDERATION_DOMAIN` (default `getpacta.app,www.getpacta.app`)
 
 ## Not in this task
