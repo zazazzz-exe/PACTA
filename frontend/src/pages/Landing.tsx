@@ -43,7 +43,7 @@ export function Landing() {
 
   return (
     <div className="lp min-h-screen">
-      <LandingNav onConnect={() => void connect()} onHelp={() => start(landingSteps)} connecting={connecting} />
+      <LandingNav onConnect={connect} onHelp={() => start(landingSteps)} connecting={connecting} />
       <div id="lp-main">
         <Hero />
         <PaymentFlow />

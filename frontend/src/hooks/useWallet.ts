@@ -8,7 +8,16 @@ export interface WalletState {
   /** True when the wallet is on a supported network (testnet or mainnet), or when the network is unknown. */
   networkOk: boolean;
   connecting: boolean;
-  connect: () => Promise<void>;
+  /** Opens the sign-in sheet (components/ConnectSheet). */
+  connect: () => void;
+  connectOpen: boolean;
+  closeConnect: () => void;
+  /** Create a passkey wallet, sign in to the remembered one, or pick any passkey. */
+  connectPasskey: (mode: 'create' | 'signin' | 'any') => Promise<void>;
+  /** Connect Freighter, xBull or Hana. */
+  connectExternal: () => Promise<void>;
+  /** True right after a new passkey wallet: the sheet offers a backup passkey. */
+  offerBackup: boolean;
   disconnect: () => void;
   /** Set when a wallet connection attempt fails; shown to the user so they know why. */
   connectError: string | null;

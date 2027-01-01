@@ -15,6 +15,8 @@ import App from './App';
 import { TourProvider } from './components/Tour';
 import { WalletContext, type WalletState } from './hooks/useWallet';
 import { connectWallet, getWalletNetworkPassphrase, getKit } from './lib/wallet';
+import { closePasskeyWallet, openPasskeyWallet, signIn, signUp } from './lib/passkey/wallet';
+import { TESTNET } from './lib/networks';
 import { navigate, parseHash } from './lib/router';
 import { proveOwnership, fetchKycStatus, type KycStatus } from './lib/kycClient';
 import { friendlyError } from './lib/errors';
@@ -35,6 +37,8 @@ const NETWORK_POLL_MS = 10 * 1000;
 function WalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [offerBackup, setOfferBackup] = useState(false);
   const [network, setNetwork] = useState<string | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [lockNotice, setLockNotice] = useState<string | null>(null);
@@ -43,11 +47,17 @@ function WalletProvider({ children }: { children: ReactNode }) {
   const idleTimer = useRef<number | undefined>(undefined);
 
   const disconnect = useCallback(() => {
-    try {
-      void getKit().disconnect();
-    } catch {
-      /* noop */
+    if (openPasskeyWallet()) {
+      closePasskeyWallet();
+    } else {
+      try {
+        void getKit().disconnect();
+      } catch {
+        /* noop */
+      }
     }
+    setConnectOpen(false);
+    setOfferBackup(false);
     setAddress(null);
     setNetwork(null);
     setConnectError(null);
@@ -55,10 +65,44 @@ function WalletProvider({ children }: { children: ReactNode }) {
     setKycLoading(false);
   }, []);
 
-  const connect = useCallback(async () => {
+  const connect = useCallback(() => {
+    setLockNotice(null);
+    setConnectError(null);
+    setConnectOpen(true);
+  }, []);
+
+  const closeConnect = useCallback(() => {
+    setConnectOpen(false);
+    setConnectError(null);
+    setOfferBackup(false);
+  }, []);
+
+  const connectPasskey = useCallback(async (mode: 'create' | 'signin' | 'any') => {
+    setConnecting(true);
+    setConnectError(null);
+    try {
+      const wallet = mode === 'create' ? await signUp() : await signIn({ any: mode === 'any' });
+      // Passkey wallets live on testnet, whatever an extension was set to before.
+      setActiveNetworkFromPassphrase(TESTNET.passphrase);
+      setNetwork(TESTNET.passphrase);
+      setAddress(wallet.address);
+      if (parseHash().name !== 'verify') navigate('/home');
+      if (mode === 'create') setOfferBackup(true);
+      else setConnectOpen(false);
+    } catch (e) {
+      const msg = friendlyError(e);
+      console.warn('Passkey:', msg);
+      setConnectError(msg);
+    } finally {
+      setConnecting(false);
+    }
+  }, []);
+
+  const connectExternal = useCallback(async () => {
     setConnecting(true);
     setLockNotice(null);
     setConnectError(null);
+    setConnectOpen(false); // the wallet list opens in its own window
     try {
       const addr = await connectWallet();
       const passphrase = await getWalletNetworkPassphrase();
@@ -87,6 +131,7 @@ function WalletProvider({ children }: { children: ReactNode }) {
       const msg = friendlyError(e);
       console.warn('Wallet connect:', msg);
       setConnectError(msg);
+      setConnectOpen(true);
     } finally {
       setConnecting(false);
     }
@@ -129,7 +174,7 @@ function WalletProvider({ children }: { children: ReactNode }) {
   // activity, the adapter, the signing passphrase, the Pact gate) reads the
   // active network, so updating it here repoints the whole app.
   useEffect(() => {
-    if (!address) return;
+    if (!address || openPasskeyWallet()) return;
     let cancelled = false;
 
     const check = async () => {
@@ -162,6 +207,11 @@ function WalletProvider({ children }: { children: ReactNode }) {
     networkOk,
     connecting,
     connect,
+    connectOpen,
+    closeConnect,
+    connectPasskey,
+    connectExternal,
+    offerBackup,
     disconnect,
     connectError,
     clearConnectError: () => setConnectError(null),
@@ -209,7 +259,12 @@ if (import.meta.env.DEV && window.location.hash === '#/design') {
       network: 'Test SDF Network ; September 2015',
       networkOk: true,
       connecting: false,
-      connect: async () => {},
+      connect: () => {},
+      connectOpen: false,
+      closeConnect: () => {},
+      connectPasskey: async () => {},
+      connectExternal: async () => {},
+      offerBackup: false,
       disconnect: () => {},
       connectError: null,
       clearConnectError: () => {},
