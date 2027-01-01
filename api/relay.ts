@@ -11,8 +11,9 @@ import { clientIp, json, logError } from './_lib/http.js';
 import { readSession } from './_lib/session.js';
 import { hmacHex } from './_lib/kyc/hash.js';
 import { WALLET_FACTORY_FUNCTION, relayConfig, type RelayConfig } from './_lib/relay/config.js';
-import { checkUserTx, checkWalletSetup, resourceFee } from './_lib/relay/policy.js';
-import { buildCreateWallet, parsePasskey, walletAddress } from './_lib/relay/wallet.js';
+import { channelBusy, shuffled } from './_lib/relay/channels.js';
+import { checkPasskeyCall, checkUserTx, checkWalletSetup, resourceFee } from './_lib/relay/policy.js';
+import { buildCreateWallet, buildPasskeyCall, parsePasskey, walletAddress } from './_lib/relay/wallet.js';
 import { buildActivation, checkActivation, checkRestoreFootprint, buildRestore, type ActivationNeeds } from './_lib/relay/sponsor.js';
 import { checkLimits, logPending, logSettled, logLine, type RelayKind } from './_lib/relay/ledger.js';
 import { submitAndWait, type SubmitOutcome } from './_lib/relay/submit.js';
@@ -29,11 +30,13 @@ import { hex } from './_lib/relay/xdrUtil.js';
 //   POST ?action=activate-submit   session: { xdr } the signed activation
 //   POST ?action=restore           { transactionData }  restore escrow storage
 //   POST ?action=create-wallet     { credentialId, publicKey }  create a passkey wallet
+//   POST ?action=submit-auth       { func, auth }  a call signed by a passkey wallet
 
 const MAX_BODY = 64 * 1024;
 const MIN_INCLUSION = 200n; // stroops per operation the relayer bids
 const ACCOUNT_RESERVES = 2 * 5_000_000; // sponsored account: 2 base reserves
 const TRUSTLINE_RESERVE = 5_000_000;
+const CHANNEL_TRIES = 3;
 
 const HORIZON = process.env.RELAYER_HORIZON_URL || 'https://horizon-testnet.stellar.org';
 
@@ -64,10 +67,31 @@ async function readBody(req: Request): Promise<Record<string, unknown> | null> {
 
 const XLM = (stroops: number | null | undefined) => (stroops == null ? null : stroops / 1e7);
 
+type OuterTx = Transaction | ReturnType<typeof TransactionBuilder.buildFeeBumpTransaction>;
+interface Ready {
+  tx: OuterTx;
+  innerHash: string;
+  feeMax: number;
+}
+interface Meta {
+  wallet: string;
+  ipHash: string | null;
+  kind: RelayKind;
+  reserves?: number;
+  contract?: string;
+  fn?: string;
+  ops: string[];
+  reply?: Record<string, unknown>;
+}
+
 // Reserve against the caps, submit, settle the log. One path for every kind.
+// `next` prepares the same call again after a rejection that means another
+// transaction used the channel first; null gives up. All tries share one log row,
+// so a retry never counts twice against the limits.
 async function sponsorAndSubmit(
   cfg: RelayConfig,
-  p: { tx: Transaction | ReturnType<typeof TransactionBuilder.buildFeeBumpTransaction>; innerHash: string; wallet: string; ipHash: string | null; kind: RelayKind; feeMax: number; reserves?: number; contract?: string; fn?: string; ops: string[]; reply?: Record<string, unknown> },
+  p: Meta & Ready,
+  next?: (rejected: string | undefined) => Promise<Ready | null>,
 ): Promise<Response> {
   const supa = db();
   const limits = await checkLimits(supa, cfg, { wallet: p.wallet, ipHash: p.ipHash, feeMax: p.feeMax, reserves: p.reserves, kind: p.kind });
@@ -77,17 +101,76 @@ async function sponsorAndSubmit(
   }
   const id = await logPending(supa, { wallet: p.wallet, ipHash: p.ipHash, kind: p.kind, contract: p.contract, fn: p.fn, ops: p.ops, feeMax: p.feeMax, reserves: p.reserves, innerHash: p.innerHash });
   let out: SubmitOutcome;
+  let innerHash = p.innerHash;
   try {
     out = await submitAndWait(server(cfg), p.tx);
+    while (out.status === 'rejected' && next) {
+      const again = await next(out.error);
+      if (!again) break;
+      innerHash = again.innerHash;
+      out = await submitAndWait(server(cfg), again.tx);
+    }
   } catch (e) {
     // Unknown whether it reached the network: keep the full reservation.
     await logSettled(supa, id, { status: 'pending', error: 'submit_error' });
     throw e;
   }
-  await logSettled(supa, id, { status: out.status, hash: out.hash, feeCharged: out.feeCharged, error: out.error });
+  await logSettled(supa, id, { status: out.status, hash: out.hash, innerHash, feeCharged: out.feeCharged, error: out.error });
   logLine('submitted', { kind: p.kind, wallet: p.wallet, fn: p.fn, status: out.status, hash: out.hash, feeCharged: out.feeCharged, error: out.error });
   const body = { status: out.status, hash: out.hash, feeChargedXlm: XLM(out.feeCharged), returnValue: out.returnValue ?? null, error: out.error ?? null, ...p.reply };
   return json(body, out.status === 'success' || out.status === 'pending' ? 200 : 422);
+}
+
+// A contract call the relayer builds itself, with a channel account as the source:
+// simulate, check, sign with the channel, wrap in the sponsor's fee bump.
+class Refused extends Error {
+  constructor(
+    public reason: string,
+    public status = 400,
+  ) {
+    super(reason);
+  }
+}
+
+async function submitFromChannel(
+  cfg: RelayConfig,
+  build: (channel: Account) => Transaction,
+  check: (sim: rpc.Api.SimulateTransactionSuccessResponse, inner: Transaction) => string | null,
+  meta: Meta,
+): Promise<Response> {
+  const channels = shuffled(cfg.channels).slice(0, CHANNEL_TRIES);
+  const prepare = async (): Promise<Ready | null> => {
+    const channel = channels.shift();
+    if (!channel) return null;
+    const a = await server(cfg).getAccount(channel.publicKey()).catch((e) => {
+      logLine('channel_unavailable', { channel: channel.publicKey(), error: String(e).slice(0, 200) });
+      return null;
+    });
+    if (!a) return prepare(); // not set up yet, or the network did not answer: try another
+    const draft = build(new Account(a.accountId(), a.sequenceNumber()));
+    const sim = await server(cfg).simulateTransaction(draft);
+    if (!rpc.Api.isSimulationSuccess(sim)) {
+      logLine('simulation_failed', { wallet: meta.wallet, fn: meta.fn, error: rpc.Api.isSimulationError(sim) ? sim.error.slice(0, 300) : 'unknown' });
+      throw new Refused('simulation_failed', 422);
+    }
+    const inner = rpc.assembleTransaction(draft, sim).build();
+    const reason = check(sim, inner);
+    if (reason) throw new Refused(reason);
+    if (resourceFee(inner) > BigInt(cfg.maxTxFee)) throw new Refused('resource_fee_too_high');
+    inner.sign(channel);
+    const fb = feeBump(cfg, inner);
+    if (!fb) throw new Refused('fee_too_high');
+    return { tx: fb.tx, innerHash: hex(inner.hash()), feeMax: fb.feeMax };
+  };
+  try {
+    const first = await prepare();
+    if (!first) return json({ error: 'relay_unavailable' }, 503);
+    return await sponsorAndSubmit(cfg, { ...meta, ...first }, async (error) => (channelBusy(error) ? prepare().catch(() => null) : null));
+  } catch (e) {
+    if (!(e instanceof Refused)) throw e;
+    if (e.status === 422) return json({ status: 'failed', error: e.reason }, 422);
+    return json({ error: 'not_sponsored', reason: e.reason }, 400);
+  }
 }
 
 // Wrap a signed transaction in a fee bump the sponsor pays, bidding at least
@@ -103,7 +186,9 @@ function feeBump(cfg: RelayConfig, inner: Transaction) {
   return { tx, feeMax };
 }
 
-async function contractExists(cfg: RelayConfig, id: string): Promise<boolean> {
+// The hex hash of the code a contract runs: undefined when there is no contract at
+// that address, null when it is not a Wasm contract (the token contracts).
+async function contractCode(cfg: RelayConfig, id: string): Promise<string | null | undefined> {
   const key = xdr.LedgerKey.contractData(
     new xdr.LedgerKeyContractData({
       contract: new Address(id).toScAddress(),
@@ -111,7 +196,11 @@ async function contractExists(cfg: RelayConfig, id: string): Promise<boolean> {
       durability: xdr.ContractDataDurability.persistent,
     }),
   );
-  return (await server(cfg).getLedgerEntries(key)).entries.length > 0;
+  const entry = (await server(cfg).getLedgerEntries(key)).entries[0];
+  if (!entry) return undefined;
+  const v = entry.val.type === 'contractData' ? entry.val.contractData.val : null;
+  const exec = v?.type === 'scvContractInstance' ? v.instance.executable : null;
+  return exec?.type === 'contractExecutableWasm' ? hex(exec.wasmHash.value) : null;
 }
 
 async function loadSponsor(cfg: RelayConfig): Promise<Account> {
@@ -130,23 +219,6 @@ async function activationNeeds(wallet: string, cfg: RelayConfig): Promise<Activa
 
 const activationReserves = (n: ActivationNeeds) => (n.account ? ACCOUNT_RESERVES : 0) + (n.trustline ? TRUSTLINE_RESERVE : 0);
 
-async function escrowWasmHash(cfg: RelayConfig): Promise<Uint8Array | null> {
-  const key = xdr.LedgerKey.contractData(
-    new xdr.LedgerKeyContractData({
-      contract: new Address(cfg.escrowId).toScAddress(),
-      key: xdr.ScVal.scvLedgerKeyContractInstance(),
-      durability: xdr.ContractDataDurability.persistent,
-    }),
-  );
-  const res = await server(cfg).getLedgerEntries(key);
-  const entry = res.entries[0];
-  if (!entry || entry.val.type !== 'contractData') return null;
-  const v = entry.val.contractData.val;
-  if (v.type !== 'scvContractInstance') return null;
-  const exec = v.instance.executable;
-  return exec.type === 'contractExecutableWasm' ? exec.wasmHash.value : null;
-}
-
 export async function handler(req: Request): Promise<Response> {
   const action = new URL(req.url).searchParams.get('action');
   const cfg = relayConfig();
@@ -162,7 +234,7 @@ export async function handler(req: Request): Promise<Response> {
         walletFactory: cfg.walletFactoryId,
       });
     }
-    if (req.method !== 'POST' || !['submit', 'activate', 'activate-submit', 'restore', 'create-wallet'].includes(action ?? '')) {
+    if (req.method !== 'POST' || !['submit', 'activate', 'activate-submit', 'restore', 'create-wallet', 'submit-auth'].includes(action ?? '')) {
       return json({ error: 'not_found' }, 404);
     }
     if (!cfg.enabled) return json({ error: 'relay_unavailable' }, 503);
@@ -204,7 +276,7 @@ export async function handler(req: Request): Promise<Response> {
       }
       const fp = data.resources.footprint;
       const needsCode = [...fp.readOnly, ...fp.readWrite].some((k) => k.type === 'contractCode');
-      const reason = checkRestoreFootprint(data, cfg, needsCode ? await escrowWasmHash(cfg) : null);
+      const reason = checkRestoreFootprint(data, cfg, needsCode ? Buffer.from((await contractCode(cfg, cfg.escrowId)) ?? '', 'hex') : null);
       if (reason) return json({ error: 'not_sponsored', reason }, 400);
       const tx = buildRestore(await loadSponsor(cfg), data, cfg);
       tx.sign(cfg.sponsor!);
@@ -225,33 +297,52 @@ export async function handler(req: Request): Promise<Response> {
       const passkey = parsePasskey(await readBody(req));
       if (!passkey) return json({ error: 'bad_request' }, 400);
       const address = walletAddress(cfg.walletFactoryId, passkey, cfg.passphrase);
-      if (await contractExists(cfg, address)) return json({ status: 'success', address, existing: true });
+      if ((await contractCode(cfg, address)) !== undefined) return json({ status: 'success', address, existing: true });
+      return await submitFromChannel(
+        cfg,
+        (channel) => buildCreateWallet(channel, passkey, cfg),
+        (sim, inner) => {
+          // The factory must agree on the address before anything is paid or shown.
+          const created = sim.result?.retval;
+          if (created?.type !== 'scvAddress' || Address.fromScAddress(created.address).toString() !== address) {
+            throw new Error('create_wallet_address_mismatch');
+          }
+          return checkWalletSetup(inner, cfg);
+        },
+        {
+          wallet: address,
+          ipHash,
+          kind: 'activation',
+          contract: cfg.walletFactoryId,
+          fn: WALLET_FACTORY_FUNCTION,
+          ops: ['invokeHostFunction'],
+          reply: { address, existing: false },
+        },
+      );
+    }
 
-      const draft = buildCreateWallet(await loadSponsor(cfg), passkey, cfg);
-      const sim = await server(cfg).simulateTransaction(draft);
-      if (!rpc.Api.isSimulationSuccess(sim)) throw new Error('create_wallet_simulation_failed');
-      // The factory must agree on the address before anything is paid or shown.
-      const created = sim.result?.retval;
-      if (created?.type !== 'scvAddress' || Address.fromScAddress(created.address).toString() !== address) {
-        throw new Error('create_wallet_address_mismatch');
+    // A passkey wallet's call. No session: the passkey's signature over this exact
+    // call is the proof, and the network checks it again.
+    if (action === 'submit-auth') {
+      const body = await readBody(req);
+      if (!body || typeof body.func !== 'string' || typeof body.auth !== 'string' || Object.keys(body).length !== 2) {
+        return json({ error: 'bad_request' }, 400);
       }
-      const inner = rpc.assembleTransaction(draft, sim).build();
-      const refused = checkWalletSetup(inner, cfg);
-      if (refused) return json({ error: 'not_sponsored', reason: refused }, 400);
-      inner.sign(cfg.sponsor!);
-      const fb = feeBump(cfg, inner);
-      if (!fb) return json({ error: 'not_sponsored', reason: 'fee_too_high' }, 400);
-      return await sponsorAndSubmit(cfg, {
-        tx: fb.tx,
-        innerHash: hex(inner.hash()),
-        wallet: address,
+      const call = checkPasskeyCall(body.func, body.auth, cfg);
+      if (call.ok === false) {
+        logLine('not_sponsored', { reason: call.reason });
+        return json({ error: 'not_sponsored', reason: call.reason }, 400);
+      }
+      if ((await contractCode(cfg, call.wallet)) !== cfg.walletWasmHash) {
+        return json({ error: 'not_sponsored', reason: 'not_a_pacta_wallet' }, 400);
+      }
+      return await submitFromChannel(cfg, (channel) => buildPasskeyCall(channel, call.func, call.entry, cfg), () => null, {
+        wallet: call.wallet,
         ipHash,
-        kind: 'activation',
-        feeMax: fb.feeMax,
-        contract: cfg.walletFactoryId,
-        fn: WALLET_FACTORY_FUNCTION,
+        kind: 'soroban',
+        contract: call.contract,
+        fn: call.fn,
         ops: ['invokeHostFunction'],
-        reply: { address, existing: false },
       });
     }
 

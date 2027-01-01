@@ -67,6 +67,7 @@ describe('allowlist: what the relayer sponsors', () => {
     expect(reason(build([Operation.payment({ destination: OTHER.publicKey(), asset: cfg.usdc, amount: '5' })]))).toBe('ok');
     expect(reason(build([Operation.payment({ destination: OTHER.publicKey(), asset: Asset.native(), amount: '5' })]))).toBe('ok');
     expect(reason(build([call(cfg.usdcSac, 'transfer')]))).toBe('ok');
+    expect(reason(build([call(cfg.xlmSac, 'transfer')]))).toBe('ok'); // how a normal account pays a passkey wallet
     expect(
       reason(
         build([
@@ -83,7 +84,7 @@ describe('allowlist: what it refuses', () => {
     expect(reason(build([call(cfg.escrowId, 'upgrade')]))).toBe('call_not_allowed');
     expect(reason(build([call(cfg.escrowId, 'get_agreement')]))).toBe('call_not_allowed');
     expect(reason(build([call(cfg.usdcSac, 'approve')]))).toBe('call_not_allowed');
-    expect(reason(build([call(cfg.xlmSac, 'transfer')]))).toBe('call_not_allowed'); // only inside an escrow call
+    expect(reason(build([call(cfg.xlmSac, 'approve')]))).toBe('call_not_allowed');
     const stranger = 'CAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQC526';
     expect(reason(build([call(stranger, 'transfer')]))).toBe('call_not_allowed');
   });

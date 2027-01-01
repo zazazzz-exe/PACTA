@@ -1,4 +1,5 @@
 import { Asset, Keypair, Networks } from '@stellar/stellar-sdk';
+import { channelKeypairs } from './channels.js';
 
 // Fee relayer configuration (docs/fee-relayer.md). Testnet only for now: the
 // relayer refuses to run on any other network until the owner funds and
@@ -37,16 +38,23 @@ export const ESCROW_FUNCTIONS = [
 const TESTNET_WALLET_FACTORY = 'CA7T6IFUAUPDVPQUMEVQD2EYRIAV3UN3WNGI5PO7NPFQMALM4FFPESXA';
 // The only factory call the relayer makes (its other functions are reads).
 export const WALLET_FACTORY_FUNCTION = 'create';
+// The code every PACTA passkey wallet runs (contracts/pacta-wallet). A contract with
+// any other code is not treated as a PACTA wallet.
+const TESTNET_WALLET_WASM = 'd4a28dcfcfcda511b7ac026044713fd4abd77aaaa145fe74363b8000b4141b17';
+// What a passkey wallet may call on itself: change its own passkeys.
+export const WALLET_FUNCTIONS = ['add_signer', 'remove_signer'] as const;
 
 export interface RelayConfig {
   enabled: boolean;
   // Why the relayer is off, safe to show (never the key): null when enabled.
   offReason: 'no_secret' | 'invalid_secret' | 'not_a_secret_key' | 'disabled' | null;
   sponsor: Keypair | null;
+  channels: Keypair[]; // sources of the transactions the relayer builds (channels.ts)
   rpcUrl: string;
   passphrase: string;
   escrowId: string;
   walletFactoryId: string;
+  walletWasmHash: string; // hex
   usdc: Asset;
   usdcSac: string;
   xlmSac: string;
@@ -81,10 +89,12 @@ export function relayConfig(env: Record<string, string | undefined> = process.en
             ? 'not_a_secret_key' // the public key was pasted instead of the S... secret
             : 'invalid_secret',
     sponsor,
+    channels: sponsor ? channelKeypairs(sponsor) : [],
     rpcUrl: env.RELAYER_RPC_URL || TESTNET_RPC,
     passphrase: RELAY_PASSPHRASE,
     escrowId: env.RELAYER_ESCROW_CONTRACT_ID || TESTNET_ESCROW,
     walletFactoryId: env.RELAYER_WALLET_FACTORY_ID || TESTNET_WALLET_FACTORY,
+    walletWasmHash: (env.RELAYER_WALLET_WASM_HASH || TESTNET_WALLET_WASM).toLowerCase(),
     usdc,
     usdcSac: usdc.contractId(RELAY_PASSPHRASE),
     xlmSac: Asset.native().contractId(RELAY_PASSPHRASE),

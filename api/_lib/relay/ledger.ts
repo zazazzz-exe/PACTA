@@ -98,13 +98,14 @@ export async function logPending(supa: SupabaseClient, r: LogRow): Promise<Relay
 export async function logSettled(
   supa: SupabaseClient,
   id: RelayRowId,
-  s: { status: 'success' | 'failed' | 'rejected' | 'pending'; hash?: string; feeCharged?: number | null; error?: string },
+  s: { status: 'success' | 'failed' | 'rejected' | 'pending'; hash?: string; innerHash?: string; feeCharged?: number | null; error?: string },
 ): Promise<void> {
   const { error } = await supa
     .from('relay_tx')
     .update({
       status: s.status,
       hash: s.hash ?? null,
+      ...(s.innerHash ? { inner_hash: s.innerHash } : {}),
       // A transaction the network rejected before inclusion costs nothing.
       fee_charged: s.status === 'rejected' ? 0 : (s.feeCharged ?? null),
       // Reserves are locked only when the transaction succeeded.

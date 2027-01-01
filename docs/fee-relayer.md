@@ -45,8 +45,8 @@ creates a passkey wallet ([passkey-wallet.md](passkey-wallet.md)) and returns it
 address. No session is needed, because a new user has no wallet to sign in with.
 
 - A passkey user has no Stellar account that could sign a transaction, so the relayer
-  builds the factory's `create` call itself, with the sponsor as the source, and
-  submits it in a fee bump.
+  builds the factory's `create` call itself, with a channel account (below) as the
+  source, and submits it in a fee bump paid by the sponsor.
 - Before signing, it checks the simulated transaction: exactly one call, to our
   factory's `create`, with no authorization entries, under the fee cap, and with the
   factory returning the expected address.
@@ -56,6 +56,42 @@ address. No session is needed, because a new user has no wallet to sign in with.
 - An existing wallet is returned without paying for anything.
 - User-signed transactions cannot call the factory through `submit`.
 
+## Passkey wallet calls
+
+`POST /api/relay?action=submit-auth` with `{ func, auth }` (base64 XDR) submits a call
+a passkey wallet approved. The wallet is a contract, so it cannot be the source of a
+transaction: it signs an authorization entry for one exact call, and the relayer puts
+that entry in a transaction of its own.
+
+- No session: the passkey's signature over the call is the proof, and the network
+  checks it again. The relayer cannot change the call, the amount or the recipient.
+- The call must be on the allowlist, and the entry must authorize that same call.
+- The entry must be signed by a contract. Source-account credentials are refused,
+  because they would use the relayer's own signature as the approval.
+- The wallet must run PACTA's wallet code (`RELAYER_WALLET_WASM_HASH`).
+- The call is simulated first, so a bad signature or a failing call costs nothing.
+- The app has no fallback here: the user has no other way to pay the fee.
+
+## Channel accounts
+
+The network takes one transaction per source account at a time. With the sponsor as the
+only source, two people signing up in the same second would clash, and one would fail.
+So calls the relayer builds itself use one of 5 channel accounts as the source.
+
+- They hold 0 XLM. The sponsor holds their reserves (1 XLM each) and pays every fee.
+- Their keys are derived from `RELAYER_SECRET_KEY`, so there is no new secret to store.
+  A new relayer secret means new channels: run the setup script again.
+- If a channel is busy, the relayer tries up to 2 others with the same approval. All
+  tries share one log row, so a retry does not use up a person's limits.
+- Setup, once per relayer secret (testnet only):
+
+```
+node --env-file=.env scripts/setup-relay-channels.ts --check   # show what exists
+node --env-file=.env scripts/setup-relay-channels.ts           # create the missing ones
+```
+
+Until the channels exist, creating a wallet and passkey calls answer `relay_unavailable`.
+
 ## Allowlist
 
 Sponsored:
@@ -64,6 +100,8 @@ Sponsored:
   `release_milestone`, `complete`, `emergency_refund`, `cancel`, `reclaim_bond`;
   their authorization trees may only call those and the USDC/XLM `transfer`
 - USDC transfers: a classic USDC payment, or the USDC contract's `transfer`
+- the XLM contract's `transfer`, which is how an account pays a passkey wallet in XLM
+- a passkey wallet's own `add_signer` and `remove_signer`, only through `submit-auth`
 - wallet operations: XLM or USDC payments, XLM <-> USDC path payments, a USDC
   trustline
 
@@ -113,7 +151,8 @@ How limits are enforced:
   environment. Without it, or with `RELAYER_DISABLED=true`, the relayer is off
   and the app falls back to user-paid fees.
 - **What PACTA signs:** the sponsor signs only fee bumps and transactions it
-  built itself (activations and restores). A user transaction never gets the
+  built itself (activations and restores). Channel accounts sign only calls the
+  relayer built, and hold no funds. A user transaction never gets the
   sponsor's signature on an operation.
 - **Network:** testnet only. A mainnet relayer needs a funded mainnet sponsor,
   a mainnet escrow id, real USDC and its own limits.
