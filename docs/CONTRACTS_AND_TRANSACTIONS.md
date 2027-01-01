@@ -1,7 +1,7 @@
 # Contracts, wallets and transactions
 
 Everything PACTA has deployed on **Stellar testnet**, with links to Stellar Expert.
-Checked against the network on 2026-12-24. This file covers testnet only, not mainnet.
+Checked against the network on 2026-12-24, with Week 2 entries added on 2027-01-02. This file covers testnet only, not mainnet.
 The XLM here is free test money.
 
 ## In use now
@@ -85,8 +85,13 @@ default build (1 day minimum) may ever go to mainnet: [AUDIT_BRIEF.md](AUDIT_BRI
 | Wallet | Created by | Fee | Notes |
 |---|---|---|---|
 | [CDZISF2AH4YFKALLRQNHCNUUSRJHLOJ32CJXRV4FRTAOW5O5BE65WIXJ](https://stellar.expert/explorer/testnet/contract/CDZISF2AH4YFKALLRQNHCNUUSRJHLOJ32CJXRV4FRTAOW5O5BE65WIXJ) | [7e1e1279...9ef7](https://stellar.expert/explorer/testnet/tx/7e1e1279b2761dc894970a30ea348d20f8fc786375610b5d96f98b77cb719ef7) (fee-bump) | 0.0594820 XLM, paid by the sponsor | Evidence only: its passkey belongs to `localhost`, so it will not work on getpacta.app |
+| [CBKAHZXW7YOWDTHC7P6FQ3E7QC6RF6U2PA3GT43QUIJFHQ5K7WTKWJSD](https://stellar.expert/explorer/testnet/contract/CBKAHZXW7YOWDTHC7P6FQ3E7QC6RF6U2PA3GT43QUIJFHQ5K7WTKWJSD) | [00f27736...4d64](https://stellar.expert/explorer/testnet/tx/00f27736fc60a0235ad26cd19c3e446b3b80a8044a0753af43489351ce534d64) | 0.0922165 XLM, paid by the sponsor | Week 2 test: a full Pact with 0 XLM |
+| [CD7B2ZC7U5CURFV4A4AFTLZY3RFAIIR62LJUPS5DEN4K6MBBISQTGM5F](https://stellar.expert/explorer/testnet/contract/CD7B2ZC7U5CURFV4A4AFTLZY3RFAIIR62LJUPS5DEN4K6MBBISQTGM5F) | [9f8217b2...ac88](https://stellar.expert/explorer/testnet/tx/9f8217b263e6649a07ef984e91d70868efc5c4a9c21448f8b5375310dda3ac88) | paid by the sponsor | Week 2 test: backup passkey and a lost device |
 
-The inner transaction is `409657049914d766421c49369628f8081ef03cf0e0d657546877afd31b9ced1b`.
+The Week 2 wallets used test passkeys from a desktop browser. Three more were created
+while repeating those tests and are not used as evidence.
+
+The first wallet's inner transaction is `409657049914d766421c49369628f8081ef03cf0e0d657546877afd31b9ced1b`.
 
 ### PACTA accounts
 
@@ -94,6 +99,7 @@ The inner transaction is `409657049914d766421c49369628f8081ef03cf0e0d657546877af
 |---|---|
 | [GCO474RPUM4AOF5T4JA55YIFJKP5B3743F6AXD5M65WBB4SNLFTL43PS](https://stellar.expert/explorer/testnet/account/GCO474RPUM4AOF5T4JA55YIFJKP5B3743F6AXD5M65WBB4SNLFTL43PS) | Deploys the contracts and pays their shared rent. Admin of the escrow |
 | [GANPQPPWGTIQKO36E3BNHJHSBC44MDHSVDU4GRSGP3FCRZH45Y3DDNS6](https://stellar.expert/explorer/testnet/account/GANPQPPWGTIQKO36E3BNHJHSBC44MDHSVDU4GRSGP3FCRZH45Y3DDNS6) | Pays network fees for users through the relayer: [fee-relayer.md](fee-relayer.md) |
+| [GDUGWPKOEVBAN23IMK6YJUB4WZQ2FMFTZJYTGOQAJYZ2JDSIPYAQJSND](https://stellar.expert/explorer/testnet/account/GDUGWPKOEVBAN23IMK6YJUB4WZQ2FMFTZJYTGOQAJYZ2JDSIPYAQJSND)<br>[GB4W6IUMG7NULCO7OZ3WRSGIMMUKRWEUFTQFKML775HONWLHISJEEXGF](https://stellar.expert/explorer/testnet/account/GB4W6IUMG7NULCO7OZ3WRSGIMMUKRWEUFTQFKML775HONWLHISJEEXGF)<br>[GAT3IVUZMW5MWFAEKVL7YZQKAUPLSOM3BRZ26QHV4U7GGWO33LS4KRHC](https://stellar.expert/explorer/testnet/account/GAT3IVUZMW5MWFAEKVL7YZQKAUPLSOM3BRZ26QHV4U7GGWO33LS4KRHC)<br>[GBIU64DZRBG6H5OJNUMIT3QFBDX2QVK2PE3UO7235EPVDAXOGL6TZGIH](https://stellar.expert/explorer/testnet/account/GBIU64DZRBG6H5OJNUMIT3QFBDX2QVK2PE3UO7235EPVDAXOGL6TZGIH)<br>[GDJ6LFN36WKRWMTJM4427E4G4HSBPVT75O5I7EFQM5ZUG57Z4VNA42NV](https://stellar.expert/explorer/testnet/account/GDJ6LFN36WKRWMTJM4427E4G4HSBPVT75O5I7EFQM5ZUG57Z4VNA42NV) | Channel accounts, 0 XLM each: the relayer sends passkey wallet calls from them |
 
 Their secret keys are never written here or anywhere in the repo. Users' own wallets
 are not listed, for their privacy.
@@ -104,6 +110,8 @@ are not listed, for their privacy.
 |---|---|---|
 | 2026-11-21 | First sponsored account setup (0 XLM needed) | [95188c62...6b41](https://stellar.expert/explorer/testnet/tx/95188c625669e667fa34a1f829353aaaf60305a190363c728af39044e2636b41) |
 | 2026-12-24 | First passkey wallet | [7e1e1279...9ef7](https://stellar.expert/explorer/testnet/tx/7e1e1279b2761dc894970a30ea348d20f8fc786375610b5d96f98b77cb719ef7) |
+| 2027-01-02 | Five channel accounts created | [e2a86b13...ea01](https://stellar.expert/explorer/testnet/tx/e2a86b13541b2bacb620e17d1c0b87383a455493e992d83d0d5bba14317dea01) |
+| 2027-01-02 | First payment approved with a passkey (0.5 USDC) | [7a1ad421...8ec1](https://stellar.expert/explorer/testnet/tx/7a1ad4218f407388bfea1d4939d05dce4264c6943050e7e909424adf78d08ec1) |
 
 ## Escrow test calls
 Sent by the deployer account. Pacts made by other wallets are on each contract's
@@ -122,6 +130,11 @@ Stellar Expert page.
 Pact #6 on version 3, run from creation to completion with two throwaway accounts to
 measure fees. All six transactions and their fees are in
 [evidence/landing-fees.md](evidence/landing-fees.md).
+
+### First Pact from a passkey wallet (2027-01-02)
+
+Pact #7 on version 3, from creation to completion, by a passkey wallet with 0 XLM. All
+its transactions are in [evidence/D1-passkey-wallet.md](evidence/D1-passkey-wallet.md).
 
 ### Version 2 (2026-07-26)
 
