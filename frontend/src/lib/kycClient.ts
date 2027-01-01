@@ -4,6 +4,9 @@ import {
   currentSelectedWalletId,
   restoreSelectedWallet,
 } from './wallet';
+import { isContractAddress } from './format';
+import { signOwnership } from './passkey/wallet';
+import { toBase64Url, type Assertion } from './passkey/webauthn';
 import { CONSENT_VERSION } from './consent';
 
 // Same-origin client for the KYC endpoints (mirrors the useRiskLens fetch
@@ -20,8 +23,10 @@ export type KycStatus =
 
 // The server also reports 'erased' (data removed on request). For the app that is
 // simply a wallet that has not been verified.
-function toStatus(s: string): KycStatus {
-  return s === 'erased' ? 'unverified' : (s as KycStatus);
+const STATUSES: KycStatus[] = ['unverified', 'pending', 'verified', 'rejected', 'expired'];
+function toStatus(s: unknown): KycStatus {
+  if (s === 'erased') return 'unverified';
+  return STATUSES.find((k) => k === s) ?? 'unknown';
 }
 
 export type ProviderMode = 'capture' | 'hosted';
@@ -55,13 +60,30 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+export function requestChallenge(address: string): Promise<{ nonce: string; challenge: string }> {
+  return postJson('/api/kyc-request-nonce', { address });
+}
+
+// A passkey wallet proves ownership with a passkey signature over the same message.
+export async function provePasskey(address: string, nonce: string, a: Assertion): Promise<KycStatus> {
+  const { kycStatus } = await postJson<{ kycStatus: string }>('/api/kyc-verify-wallet', {
+    address,
+    nonce,
+    passkey: {
+      credentialId: toBase64Url(a.credentialId),
+      authenticatorData: toBase64Url(a.authenticatorData),
+      clientDataJSON: toBase64Url(a.clientDataJSON),
+      signature: toBase64Url(a.signature),
+    },
+  });
+  return toStatus(kycStatus);
+}
+
 // Prove wallet ownership: request a nonce, sign the challenge, verify server-side
 // (which sets the session cookie). Returns the wallet's current KYC status.
 export async function proveOwnership(address: string): Promise<KycStatus> {
-  const { nonce, challenge } = await postJson<{ nonce: string; challenge: string }>(
-    '/api/kyc-request-nonce',
-    { address },
-  );
+  const { nonce, challenge } = await requestChallenge(address);
+  if (isContractAddress(address)) return provePasskey(address, nonce, await signOwnership(challenge));
   const { signedMessage } = await signMessage(challenge, { address });
   const { kycStatus } = await postJson<{ address: string; kycStatus: KycStatus }>(
     '/api/kyc-verify-wallet',

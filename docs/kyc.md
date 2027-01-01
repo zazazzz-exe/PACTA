@@ -35,6 +35,42 @@ so a verified or unverified party can always recover funds.
    are never gated. Fund-returning actions (complete, refund, cancel) are never
    gated.
 
+## Sign-in for passkey wallets
+
+A passkey wallet is a contract (C...), so it has no key that can sign a message. One of
+its passkeys signs the same single-use challenge instead, and the server checks it:
+
+1. `POST /api/kyc-request-nonce` is unchanged: same nonce, expiry and rate limits.
+2. The passkey signs the challenge text (its bytes are the WebAuthn challenge).
+3. `POST /api/kyc-verify-wallet` with `{ address, nonce, passkey: { credentialId,
+   authenticatorData, clientDataJSON, signature } }`. The nonce is used up first, then
+   `api/_lib/kyc/verifyPasskey.ts` checks:
+   - the type is `webauthn.get` and the challenge is exactly the one we issued;
+   - the page is ours and not inside a frame. Production accepts only `getpacta.app`
+     and `www.getpacta.app`, a preview only its own address, development only localhost;
+   - the site id (rpId) matches, and the device checked a fingerprint, face or PIN;
+   - the contract runs PACTA's wallet code, and the passkey is in its signer list. Both
+     are read from the network, the list by simulating `signers()`;
+   - the P-256 signature over `authenticatorData || sha256(clientDataJSON)`.
+4. The session cookie is the same as for any wallet. Failures count toward the same
+   limits, and the reason is logged without personal data.
+
+The challenge is long readable text. The wallet contract only accepts 32-byte challenges,
+and the app refuses to sign anything but that text here, so a sign-in can never approve a
+payment.
+
+In the app, signing in to a remembered wallet needs one prompt for both. After creating a
+wallet, or opening one with another passkey, the first screen that needs a session shows
+"Confirm with your passkey".
+
+**No carry-over (owner decision, 2027-01-02):** a verification made with an external
+wallet does not move to a passkey wallet. The person verifies again, and
+`kyc-link-wallet` refuses passkey wallets.
+
+**Later option:** SEP-45 is the Stellar standard for signing in with a contract account.
+It would let other Stellar services check PACTA wallets the same way. It needs a
+web-auth contract and more moving parts, so it is not used now.
+
 ## Data stored (minimal)
 
 Raw ID images and selfies are **streamed to the provider and never persisted**.

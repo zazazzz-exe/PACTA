@@ -25,6 +25,7 @@ const signedOut: WalletState = {
   clearLockNotice: () => {},
   kycStatus: 'unknown',
   kycLoading: false,
+  confirmWallet: async () => {},
   refreshKyc: async () => {},
 };
 

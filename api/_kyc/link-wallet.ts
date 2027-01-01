@@ -1,5 +1,5 @@
 import { db } from '../_lib/db.js';
-import { json, isValidAddress, logError } from '../_lib/http.js';
+import { json, isContractAddress, isValidAddress, logError } from '../_lib/http.js';
 import { readSession } from '../_lib/session.js';
 import { kycUnavailable } from '../_lib/kyc/index.js';
 import { verifyWalletSignature } from '../_lib/kyc/verifySignature.js';
@@ -26,7 +26,9 @@ export async function handler(req: Request): Promise<Response> {
     return json({ error: 'bad_request' }, 400);
   }
   const { address, nonce, signedMessage } = body;
-  if (!isValidAddress(address)) return json({ error: 'invalid_address' }, 400);
+  // A passkey wallet verifies on its own: an earlier verification made with another
+  // wallet does not carry over to it (owner decision 2027-01-02).
+  if (!isValidAddress(address) || isContractAddress(address)) return json({ error: 'invalid_address' }, 400);
   if (typeof nonce !== 'string' || typeof signedMessage !== 'string') {
     return json({ error: 'bad_request' }, 400);
   }

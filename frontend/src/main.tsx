@@ -18,7 +18,7 @@ import { connectWallet, getWalletNetworkPassphrase, getKit } from './lib/wallet'
 import { closePasskeyWallet, openPasskeyWallet, signIn, signUp } from './lib/passkey/wallet';
 import { TESTNET } from './lib/networks';
 import { navigate, parseHash } from './lib/router';
-import { proveOwnership, fetchKycStatus, type KycStatus } from './lib/kycClient';
+import { proveOwnership, provePasskey, requestChallenge, fetchKycStatus, type KycStatus } from './lib/kycClient';
 import { friendlyError } from './lib/errors';
 import { setActiveNetworkFromPassphrase, isSupportedNetwork } from './lib/activeNetwork';
 
@@ -81,7 +81,14 @@ function WalletProvider({ children }: { children: ReactNode }) {
     setConnecting(true);
     setConnectError(null);
     try {
-      const wallet = mode === 'create' ? await signUp() : await signIn({ any: mode === 'any' });
+      let nonce = '';
+      const challenge = async (addr: string) => {
+        const c = await requestChallenge(addr);
+        nonce = c.nonce;
+        return c.challenge;
+      };
+      const wallet: Awaited<ReturnType<typeof signIn>> =
+        mode === 'create' ? await signUp() : await signIn({ any: mode === 'any', challenge });
       // Passkey wallets live on testnet, whatever an extension was set to before.
       setActiveNetworkFromPassphrase(TESTNET.passphrase);
       setNetwork(TESTNET.passphrase);
@@ -89,6 +96,18 @@ function WalletProvider({ children }: { children: ReactNode }) {
       if (parseHash().name !== 'verify') navigate('/home');
       if (mode === 'create') setOfferBackup(true);
       else setConnectOpen(false);
+      // A new wallet, or one opened with another passkey, confirms later: on the
+      // first screen that needs it, with a button (components/ConfirmWallet).
+      if (wallet.proof) {
+        setKycLoading(true);
+        try {
+          setKycStatus(await provePasskey(wallet.address, nonce, wallet.proof));
+        } catch (e) {
+          console.warn('KYC unavailable:', friendlyError(e));
+        } finally {
+          setKycLoading(false);
+        }
+      }
     } catch (e) {
       const msg = friendlyError(e);
       console.warn('Passkey:', msg);
@@ -136,6 +155,13 @@ function WalletProvider({ children }: { children: ReactNode }) {
       setConnecting(false);
     }
   }, []);
+
+  const confirmWallet = useCallback(async () => {
+    if (!address) return;
+    const status = await proveOwnership(address);
+    if (status === 'unknown') throw new Error('We could not read your verification status. Please try again.');
+    setKycStatus(status);
+  }, [address]);
 
   const refreshKyc = useCallback(async () => {
     setKycLoading(true);
@@ -219,6 +245,7 @@ function WalletProvider({ children }: { children: ReactNode }) {
     clearLockNotice: () => setLockNotice(null),
     kycStatus,
     kycLoading,
+    confirmWallet,
     refreshKyc,
   };
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
@@ -272,6 +299,7 @@ if (import.meta.env.DEV && window.location.hash === '#/design') {
       clearLockNotice: () => {},
       kycStatus: 'unknown',
       kycLoading: false,
+      confirmWallet: async () => {},
       refreshKyc: async () => {},
     };
     root.render(

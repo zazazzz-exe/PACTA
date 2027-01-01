@@ -9,7 +9,7 @@ vi.mock('../relay', () => ({ RelayError: class extends Error {}, relayCreateWall
 
 import { walletAddressFor } from './address';
 import { savedWallet } from './store';
-import { closePasskeyWallet, openPasskeyWallet, readWallet, signIn, signUp } from './wallet';
+import { closePasskeyWallet, openPasskeyWallet, ownershipChallenge, readWallet, signIn, signOwnership, signUp } from './wallet';
 import { addPasskey, removePasskey } from './passkeys';
 import { approveAndSubmit, invokeWithPasskey } from './invoke';
 import { fromBase64Url, toBase64Url } from './webauthn';
@@ -170,6 +170,38 @@ describe('sign in', () => {
     await signIn();
     const challenge = spy.mock.calls[0][0]!.publicKey!.challenge as Uint8Array;
     expect(challenge.length).toBeGreaterThan(32);
+  });
+});
+
+describe("the server's identity check", () => {
+  const MESSAGE = 'PACTA wants to verify you own this wallet.\nAddress: C\nNonce: n';
+  const challengeOf = (a: { clientDataJSON: Uint8Array }) => JSON.parse(new TextDecoder().decode(a.clientDataJSON)).challenge;
+
+  it('opens the remembered wallet and answers the check with one prompt', async () => {
+    const { address } = await signUp();
+    dev.prompts.length = 0;
+    const ask = vi.fn(async () => MESSAGE);
+    const w = await signIn({ challenge: ask });
+    expect(ask).toHaveBeenCalledWith(address);
+    expect(dev.prompts).toEqual(['get']);
+    expect(challengeOf(w.proof!)).toBe(toBase64Url(new TextEncoder().encode(MESSAGE)));
+  });
+
+  it('still opens the wallet when the server is down', async () => {
+    const { address } = await signUp();
+    const w = await signIn({ challenge: () => Promise.reject(new Error('down')) });
+    expect(w.address).toBe(address);
+    expect(w.proof).toBeUndefined();
+  });
+
+  it('never signs anything but the readable message, such as a transaction', async () => {
+    await signUp();
+    dev.prompts.length = 0;
+    await expect(signOwnership('x'.repeat(32))).rejects.toMatchObject({ code: 'failed' });
+    await expect(signIn({ challenge: async () => 'x'.repeat(32) })).rejects.toMatchObject({ code: 'failed' });
+    expect(() => ownershipChallenge('PACTA')).toThrow();
+    expect(dev.prompts).toEqual([]);
+    expect(challengeOf(await signOwnership(MESSAGE))).toBe(toBase64Url(new TextEncoder().encode(MESSAGE)));
   });
 });
 

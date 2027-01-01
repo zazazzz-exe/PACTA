@@ -139,6 +139,12 @@ const en = {
     'This is the passkey you are using now, so you will be signed out. You approve this with another passkey that stays.',
   'passkey.removeConfirm': 'Remove',
 
+  'confirm.passkey': 'Confirm with your passkey',
+  'confirm.wallet': 'Confirm with your wallet',
+  'phone.confirm': 'Confirm this wallet is yours first. It moves no funds.',
+  'phone.publicPasskey':
+    'Your number works inside PACTA. It cannot be listed for other Stellar wallets yet, because most of them cannot pay a passkey wallet.',
+
   'convert.passkey': 'Converting is not available for passkey wallets yet. You can send, receive and use Pacts with USDC and XLM.',
 
   'header.testnet': 'testnet',

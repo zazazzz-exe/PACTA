@@ -2,6 +2,7 @@ import { ShieldCheck, Loader2 } from 'lucide-react';
 import type { KycStatus } from '../../lib/kycClient';
 import { navigate } from '../../lib/router';
 import { Button } from '../Button';
+import { ConfirmWallet } from '../ConfirmWallet';
 
 // Shown in place of a money action when the connected wallet is not verified.
 // Copy is tailored to the specific status; the CTA sends the user to /verify.
@@ -30,9 +31,9 @@ const COPY: Record<
     cta: 'Verify again',
   },
   unknown: {
-    title: 'Identity check unavailable',
-    body: 'We could not reach the verification service. Reconnect your wallet or try again in a moment.',
-    cta: 'Start verification',
+    title: 'Confirm it is you',
+    body: 'This action needs a verified identity. Confirm this wallet is yours so we can check. It moves no funds.',
+    cta: '',
   },
 };
 
@@ -56,9 +57,9 @@ export function KycGate({ status, loading }: { status: KycStatus; loading?: bool
           </span>
           <h1 className="text-[18px] font-medium text-ink">{c.title}</h1>
           <p className="mx-auto mt-1.5 max-w-xs text-[14px] text-slate">{c.body}</p>
-          <Button className="mt-5" onClick={() => navigate('/verify')}>
-            {c.cta}
-          </Button>
+          <div className="mt-5">
+            {status === 'unknown' ? <ConfirmWallet /> : <Button onClick={() => navigate('/verify')}>{c.cta}</Button>}
+          </div>
         </div>
       </div>
     </div>

@@ -12,10 +12,14 @@ export function json(
   });
 }
 
-const G_ADDRESS = /^G[A-Z2-7]{55}$/;
+// A passkey wallet (C...) is a contract with no key of its own.
+export function isContractAddress(a: unknown): a is string {
+  return typeof a === 'string' && /^C[A-Z2-7]{55}$/.test(a);
+}
 
+// A wallet: an ordinary account (G...) or a passkey wallet (C...).
 export function isValidAddress(a: unknown): a is string {
-  return typeof a === 'string' && G_ADDRESS.test(a);
+  return (typeof a === 'string' && /^G[A-Z2-7]{55}$/.test(a)) || isContractAddress(a);
 }
 
 // Log an error without leaking PII. Never pass user media, names, ID numbers,

@@ -21,6 +21,7 @@ import {
 import { pollResult, type KycResult } from '../lib/kycPoll';
 import { pendingMessage, rejectedMessage } from '../lib/kycCopy';
 import { Button } from '../components/Button';
+import { ConfirmWallet } from '../components/ConfirmWallet';
 import { IdentityBadge } from '../components/kyc/IdentityBadge';
 import { ConsentStep } from '../components/kyc/ConsentStep';
 import { DocumentCapture } from '../components/kyc/DocumentCapture';
@@ -212,10 +213,7 @@ export function Verify() {
         ) : !address ? (
           <Disconnected onConnect={connect} text="Connect your wallet to verify your identity." />
         ) : status === 'unknown' ? (
-          <Disconnected
-            onConnect={connect}
-            text="We could not confirm that this wallet is yours. Connect it again and approve the message it shows. It moves no funds."
-          />
+          <Disconnected text="Confirm this wallet is yours to start. It moves no funds." />
         ) : step === 'consent' ? (
           <ConsentStep onAccept={onConsent} />
         ) : step === 'document' ? (
@@ -467,16 +465,15 @@ function Pending({
   );
 }
 
-function Disconnected({ onConnect, text }: { onConnect: () => void; text: string }) {
+// Without onConnect the wallet is open but has not been confirmed yet.
+function Disconnected({ onConnect, text }: { onConnect?: () => void; text: string }) {
   return (
     <div className="text-center">
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-accent-tint text-accent">
         <ShieldCheck size={24} aria-hidden />
       </span>
       <p className="mx-auto mt-4 max-w-xs text-[14px] text-slate">{text}</p>
-      <Button className="mt-4" onClick={onConnect}>
-        Connect wallet
-      </Button>
+      <div className="mt-4">{onConnect ? <Button onClick={onConnect}>Connect wallet</Button> : <ConfirmWallet />}</div>
     </div>
   );
 }

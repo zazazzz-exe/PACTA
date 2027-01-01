@@ -114,9 +114,19 @@ async function findWallet(a: Assertion): Promise<{ address: string; signers: Sig
 
 // Opens a wallet with a passkey. `any` lets the user pick any PACTA passkey on the
 // device instead of the one used here last.
-export async function signIn(opts: { any?: boolean } = {}): Promise<OpenWallet> {
+//
+// `challenge` may fetch the server's identity-check message for the remembered
+// wallet, so one prompt both opens the wallet and starts the session. Without an
+// answer in time the wallet still opens, and `proof` is left out.
+export async function signIn(
+  opts: { any?: boolean; challenge?: (address: string) => Promise<string> } = {},
+): Promise<OpenWallet & { proof?: Assertion }> {
   const saved = opts.any ? null : savedWallet();
-  const a = await signWithPasskey(signInChallenge(), saved ? [fromBase64Url(saved.credentialId)] : []);
+  const message = saved && opts.challenge ? await withinSeconds(4, opts.challenge(saved.address)) : null;
+  const a = await signWithPasskey(
+    message ? ownershipChallenge(message) : signInChallenge(),
+    saved ? [fromBase64Url(saved.credentialId)] : [],
+  );
   const found = await findWallet(a);
   if (!found) throw new PasskeyError('no_wallet');
   const signer = found.signers.find((s) => sameBytes(s.credentialId, a.credentialId));
@@ -125,7 +135,35 @@ export async function signIn(opts: { any?: boolean } = {}): Promise<OpenWallet> 
     throw new PasskeyError('removed');
   }
   if (!(await assertionMatches(a, signer.publicKey))) throw new PasskeyError('failed');
-  return use(found.address, signer);
+  return { ...use(found.address, signer), ...(message ? { proof: a } : {}) };
+}
+
+// Waiting longer could use up the tap that lets the browser show a passkey prompt.
+async function withinSeconds<T>(s: number, p: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), s * 1000)));
+  try {
+    return await Promise.race([p.catch(() => null), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// The server's identity-check message as a passkey challenge. Only that readable
+// message is ever signed: a transaction approval is 32 bytes, so a bad server cannot
+// pass one off as a sign-in.
+export function ownershipChallenge(message: string): Uint8Array {
+  const bytes = new TextEncoder().encode(message);
+  if (!message.startsWith('PACTA wants to verify you own this wallet.\n') || bytes.length <= 32) {
+    throw new PasskeyError('failed');
+  }
+  return bytes;
+}
+
+// Answer the server's identity-check message with the passkey in use here.
+export async function signOwnership(message: string): Promise<Assertion> {
+  if (!open) throw new Error('Sign in with your passkey first.');
+  return signWithPasskey(ownershipChallenge(message), [open.credentialId]);
 }
 
 // Make a backup passkey for the open wallet. It is not a signer yet: the wallet's

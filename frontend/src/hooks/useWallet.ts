@@ -29,6 +29,8 @@ export interface WalletState {
   kycStatus: KycStatus;
   /** True while proving ownership / loading status. */
   kycLoading: boolean;
+  /** Prove this wallet is yours again (one signature) and load its KYC status. */
+  confirmWallet: () => Promise<void>;
   /** Re-read KYC status using the existing session cookie. */
   refreshKyc: () => Promise<void>;
 }
