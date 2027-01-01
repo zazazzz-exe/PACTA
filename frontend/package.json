@@ -15,6 +15,7 @@
     "@creit.tech/stellar-wallets-kit": "^1.7.5",
     "@fontsource/jetbrains-mono": "^5.2.8",
     "@fontsource/plus-jakarta-sans": "^5.2.8",
+    "@noble/curves": "1.8.1",
     "@stellar/stellar-sdk": "^17.4.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",

@@ -38,6 +38,35 @@ const HORIZON_TX_FRIENDLY: Record<string, string> = {
   tx_insufficient_fee: 'The network fee was too low. Please try again.',
 };
 
+// Payment problems found by the app or reported by a token contract. Token contracts
+// number their errors differently from the escrow, so they are translated here,
+// before friendlyError would read the number as an escrow error.
+const PAYMENT = {
+  not_a_wallet:
+    'That address belongs to a contract, not a wallet, so the money could be lost. Check the address.',
+  no_convert: 'Converting is not available for passkey wallets yet.',
+  no_account: HORIZON_OP_FRIENDLY.op_no_destination,
+  no_trustline: HORIZON_OP_FRIENDLY.op_no_trust,
+  no_balance: 'You do not have enough balance for this.',
+} as const;
+
+export class PaymentError extends Error {
+  constructor(public code: keyof typeof PAYMENT) {
+    super(PAYMENT[code]);
+    this.name = 'PaymentError';
+  }
+}
+
+const TOKEN_ERRORS: Record<number, keyof typeof PAYMENT> = { 6: 'no_account', 10: 'no_balance', 13: 'no_trustline' };
+
+// For calls that only a token contract can fail with these codes: payments, and the
+// escrow's deposit and bond.
+export function tokenError(e: unknown): unknown {
+  const m = (e instanceof Error ? e.message : String(e)).match(/Error\(Contract, #(\d+)\)/);
+  const code = m && TOKEN_ERRORS[Number(m[1])];
+  return code ? new PaymentError(code) : e;
+}
+
 // Safely read Horizon's `error.response.data.extras.result_codes` shape, if present.
 export function horizonResultCodes(
   e: unknown
@@ -103,7 +132,7 @@ export function friendlyError(e: unknown): string {
   }
 
   // Fee relayer outcomes (lib/relay.ts RelayError: "code" or "code:reason").
-  const relay = raw.match(/^(failed|not_sponsored|wallet_cap|daily_cap|rate_limited|relay_unavailable|network|session)(?::.*)?$/);
+  const relay = raw.match(/^(failed|not_sponsored|wallet_cap|daily_cap|activation_cap|rate_limited|relay_unavailable|server_error|network|session)(?::.*)?$/);
   if (relay) {
     switch (relay[1]) {
       case 'failed':
@@ -111,6 +140,8 @@ export function friendlyError(e: unknown): string {
       case 'wallet_cap':
       case 'daily_cap':
         return "PACTA's free network fees are used up for today. Try again tomorrow, or add a little XLM to pay the fee yourself.";
+      case 'activation_cap':
+        return 'Free wallet setup is busy right now. Please try again later.';
       case 'rate_limited':
         return 'Too many transactions in a short time. Please wait a few minutes and try again.';
       case 'session':

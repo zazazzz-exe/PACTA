@@ -7,6 +7,9 @@ export const CONTRACT_ID = 'CDES4GTFPX3QLQYGNK3MEE2HKXSNS23KR5UDDURSBE4TJKAZYJP4
 // Passkey wallet factory on testnet. The relayer keeps its own copy (it does not
 // import frontend code); walletFactory.test.ts checks that they match.
 export const WALLET_FACTORY_ID = 'CA7T6IFUAUPDVPQUMEVQD2EYRIAV3UN3WNGI5PO7NPFQMALM4FFPESXA';
+// The code every passkey wallet runs (SHA-256 of contracts/pacta-wallet's Wasm). An
+// address running anything else is not shown or paid as a PACTA wallet.
+export const WALLET_WASM_HASH = 'd4a28dcfcfcda511b7ac026044713fd4abd77aaaa145fe74363b8000b4141b17';
 export const TOKEN_ADDRESS = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 
 // Read-only simulations still need an existing, funded source account (the RPC
