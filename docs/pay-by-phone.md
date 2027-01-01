@@ -21,6 +21,20 @@ Code: `api/phone.ts`, `api/_lib/phone/`; frontend `lib/phoneClient.ts`,
 `hooks/usePhoneRecipient.ts`, `components/PhoneCard.tsx`, `components/ContactCard.tsx`.
 Migration `0006_phone_federation.sql`.
 
+## Passkey wallets
+
+Passkey wallets have a contract address (C...). Inside PACTA they work like any other:
+they can register a number, be paid by it, and pay a number.
+
+They are never listed in the public directory. SEP-2 defines `account_id` as a Stellar
+account, and other wallets pay it with a classic payment, which cannot reach a contract.
+Listing one would give other wallets an address they cannot pay. So `visibility` answers
+`409 public_not_supported`, the public endpoint answers 404 for such a number, and
+Profile explains why instead of showing the switch.
+
+Registering and looking up need a session. A passkey wallet starts one with "Confirm with
+your passkey" ([kyc.md](kyc.md)).
+
 ## Privacy
 
 - **Numbers:** never stored. The database keeps `HMAC-SHA256(PHONE_PEPPER,

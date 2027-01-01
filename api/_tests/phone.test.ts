@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { Keypair } from '@stellar/stellar-sdk';
+import { createHmac } from 'crypto';
+import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { fakeSupabase, type FakeDb } from '../_lib/testing/fakeSupabase';
 import { issueSessionToken } from '../_lib/session';
 import { LIMITS } from '../_lib/phone/store';
@@ -57,6 +58,7 @@ describe('register a number', () => {
     expect((await call('verify', { code: body.devCode }, { wallet: ME })).status).toBe(200);
     expect(await (await call('status', undefined, { wallet: ME })).json()).toMatchObject({ linked: true, public: false });
 
+    expect(fake.tables.phone_link[0].phone_hash).toBe(createHmac('sha256', process.env.PHONE_PEPPER!).update(`phone:${E164}`).digest('hex'));
     const everything = JSON.stringify(fake.tables);
     expect(everything).not.toContain('9171234567');
     expect(everything).not.toContain(body.devCode);
@@ -140,6 +142,25 @@ describe('lookups in the app', () => {
   });
 });
 
+describe('passkey wallets (contract addresses)', () => {
+  const PASSKEY = StrKey.encodeContract(Buffer.alloc(32, 72));
+  it('register a number, and people pay them by it in the app', async () => {
+    expect((await link(PASSKEY)).status).toBe(200);
+    expect(await (await call('lookup', { phone: PHONE }, { wallet: YOU })).json()).toMatchObject({ found: true, address: PASSKEY });
+  });
+  it('look up and pay a number', async () => {
+    await link(ME);
+    expect(await (await call('lookup', { phone: PHONE }, { wallet: PASSKEY })).json()).toMatchObject({ found: true, address: ME });
+  });
+  it('are never listed in the public directory, which other wallets read as an account', async () => {
+    await link(PASSKEY);
+    const res = await call('visibility', { public: true }, { wallet: PASSKEY });
+    expect([res.status, await res.json()]).toEqual([409, { error: 'public_not_supported' }]);
+    fake.tables.phone_link[0].public_federation = true; // even if the row said so
+    expect((await call('federation', undefined, { query: `&q=${encodeURIComponent(`${E164}*getpacta.app`)}&type=name` })).status).toBe(404);
+  });
+});
+
 describe('public SEP-2 federation', () => {
   const fed = (q: string, type = 'name', ip?: string) => call('federation', undefined, { query: `&q=${encodeURIComponent(q)}&type=${type}`, ip });
 
@@ -151,7 +172,19 @@ describe('public SEP-2 federation', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
     expect(await res.json()).toEqual({ stellar_address: `${E164}*getpacta.app`, account_id: ME });
-    await call('visibility', { public: false }, { wallet: ME });
+  });
+  it('stops answering as soon as the owner opts out, and payments in the app still work', async () => {
+    await link(ME);
+    await call('visibility', { public: true }, { wallet: ME });
+    expect((await fed(`${E164}*getpacta.app`)).status).toBe(200);
+    expect(await (await call('visibility', { public: false }, { wallet: ME })).json()).toMatchObject({ public: false });
+    expect((await fed(`${E164}*getpacta.app`)).status).toBe(404);
+    expect(await (await call('lookup', { phone: PHONE }, { wallet: YOU })).json()).toMatchObject({ found: true, address: ME });
+  });
+  it('stops answering when the number is unlinked', async () => {
+    await link(ME);
+    await call('visibility', { public: true }, { wallet: ME });
+    await call('unlink', {}, { wallet: ME });
     expect((await fed(`${E164}*getpacta.app`)).status).toBe(404);
   });
   it('supports name lookups only, on our domain', async () => {

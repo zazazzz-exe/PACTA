@@ -1,6 +1,6 @@
 import { randomInt } from 'crypto';
 import { db } from './_lib/db.js';
-import { clientIp, json, logError } from './_lib/http.js';
+import { clientIp, isContractAddress, json, logError } from './_lib/http.js';
 import { readSession } from './_lib/session.js';
 import { hmacHex } from './_lib/kyc/hash.js';
 import { isProduction } from './_lib/kyc/index.js';
@@ -74,7 +74,7 @@ async function federation(req: Request, ipHash: string | null): Promise<Response
   if (await federationLimited(supa, ipHash)) return json({ detail: 'Too many requests.' }, 429, cors);
   const hash = phoneHash(phone);
   const link = await linkByHash(supa, hash);
-  if (!link || !link.public_federation) {
+  if (!link || !link.public_federation || isContractAddress(link.wallet_address)) {
     await logEvent(supa, { kind: 'federation_miss', ipHash });
     return json({ detail: 'Not found.' }, 404, cors);
   }
@@ -119,6 +119,9 @@ export async function handler(req: Request): Promise<Response> {
 
     if (action === 'visibility') {
       if (typeof body.public !== 'boolean') return json({ error: 'bad_request' }, 400);
+      // SEP-2 answers with an account_id, which other wallets pay with a classic
+      // payment. That cannot reach a passkey wallet, so its number is never listed.
+      if (body.public && isContractAddress(wallet)) return json({ error: 'public_not_supported' }, 409);
       const link = await linkByWallet(supa, wallet);
       if (!link) return json({ error: 'not_linked' }, 404);
       await supa.from('phone_link').update({ public_federation: body.public, updated_at: new Date().toISOString() }).eq('wallet_address', wallet);
