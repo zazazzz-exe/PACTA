@@ -6,6 +6,10 @@ import { Status, type Agreement } from './contract';
 export const isTerminal = (s: Status): boolean =>
   s === Status.Completed || s === Status.Refunded || s === Status.Cancelled;
 
+// The contract lists every Pact; these are the ones this wallet pays or gets paid by.
+export const ownPacts = (all: Agreement[], you: string | null): Agreement[] =>
+  all.filter((a) => you !== null && (a.investor === you || a.trader === you));
+
 // The headline amount + its truthful label for a given status.
 export function statusAmount(a: Agreement): { amount: bigint; label: string } {
   switch (a.status) {

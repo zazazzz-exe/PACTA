@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Agreement } from './contract';
-import { deadlineLabel } from './agreementView';
+import { deadlineLabel, ownPacts } from './agreementView';
 import { formatToken, phpEstimate, tokenTotals, totalsText } from './pactMoney';
 import { TESTNET_SACS } from './tokenSac';
 import { tokenCodeForSac } from './pactSummary';
@@ -40,6 +40,15 @@ describe('totals across Pacts', () => {
     expect(totalsText([])).toBe('0');
     expect(phpEstimate([])).toBeNull();
     expect(phpEstimate([{ code: 'USDC', amount: ONE }, { code: 'tokens', amount: ONE }])).toBeNull();
+  });
+});
+
+describe('your Pacts', () => {
+  const p = (investor: string, trader: string) => ({ investor, trader }) as unknown as Agreement;
+  const [paying, receiving, other] = [p('ME', 'A'), p('B', 'ME'), p('A', 'B')];
+  it('keeps only the ones you pay or receive', () => {
+    expect(ownPacts([paying, other, receiving], 'ME')).toEqual([paying, receiving]);
+    expect(ownPacts([paying, other], null)).toEqual([]);
   });
 });
 

@@ -12,7 +12,7 @@ import { AgreementCard } from '../components/AgreementCard';
 import { Button } from '../components/Button';
 import { Reveal } from '../components/Reveal';
 import { Status } from '../lib/contract';
-import { needsAttentionReason, urgencyRank } from '../lib/agreementView';
+import { needsAttentionReason, ownPacts, urgencyRank } from '../lib/agreementView';
 import { phpEstimate, phpValue, tokenTotals, totalsText, type TokenTotal } from '../lib/pactMoney';
 import { navigate } from '../lib/router';
 import { useActiveNetwork } from '../lib/activeNetwork';
@@ -47,7 +47,8 @@ export function Dashboard() {
   // is never read while the connected wallet is on an unsupported/mainnet network.
   // The hook itself is still called unconditionally on every render (stable hook
   // order); only its internal fetch is skipped.
-  const { agreements, loading, error, refresh } = useAgreements(address ?? undefined, net.supportsPacts);
+  const { agreements: all, loading, error, refresh } = useAgreements(address ?? undefined, net.supportsPacts);
+  const agreements = useMemo(() => ownPacts(all, address), [all, address]);
   const [filter, setFilter] = useState<Filter>('all');
   const [tab, setTab] = useState<Tab>('active');
   const { start } = useTour();
@@ -105,7 +106,7 @@ export function Dashboard() {
 
   const nowSec = Math.floor(Date.now() / 1000);
 
-  // Portfolio totals (over all agreements; the filter only affects the grid).
+  // Portfolio totals (over all of your Pacts; the filter only affects the grid).
   const active = agreements.filter((a) => a.status === Status.Active);
   const protectedTotal = tokenTotals(active, (a) => a.capital - a.released_amount);
   const bondsTotal = tokenTotals(active, (a) => a.bond);
