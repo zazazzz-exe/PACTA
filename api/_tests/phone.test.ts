@@ -64,6 +64,13 @@ describe('register a number', () => {
     expect(everything).not.toContain(body.devCode);
   });
 
+  // UniSMS refuses a code text in any other form ("OTP does not follow valid format").
+  it('words the text the way the SMS provider requires', async () => {
+    const { devCode } = await (await call('start', { phone: PHONE }, { wallet: ME })).json();
+    const sent = (console.info as unknown as { mock: { calls: string[][] } }).mock.calls.map((c) => JSON.parse(c[0])).find((l) => l.tag === 'sms-console');
+    expect(sent.text).toBe(`Your PACTA OTP code is ${devCode}. Please do not share. Expires in 10 minutes.`);
+  });
+
   it('rejects a wrong code and locks the code after five tries', async () => {
     await call('start', { phone: PHONE }, { wallet: ME });
     let last: Response | undefined;

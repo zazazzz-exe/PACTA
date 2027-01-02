@@ -166,7 +166,8 @@ export async function handler(req: Request): Promise<Response> {
       await supa.from('phone_otp').update({ code_hash: codeHash(row.id, code) }).eq('id', row.id);
 
       try {
-        await sender.send(phone, `Your PACTA code is ${code}. It expires in 10 minutes. Never share it with anyone.`);
+        // UniSMS checks this wording and drops the text if it changes: brand, code, warning, expiry.
+        await sender.send(phone, `Your PACTA OTP code is ${code}. Please do not share. Expires in 10 minutes.`);
       } catch (e) {
         logError('phone-sms', e);
         await supa.from('phone_otp').update({ consumed_at: new Date().toISOString() }).eq('id', row.id);
