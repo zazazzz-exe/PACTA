@@ -17,8 +17,7 @@ export const TOKEN_ADDRESS = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2H
 // back to the contract admin, which is funded and always exists on testnet.
 export const READ_SOURCE = 'GCO474RPUM4AOF5T4JA55YIFJKP5B3743F6AXD5M65WBB4SNLFTL43PS';
 
-// Token display (native XLM SAC has 7 decimals).
-export const TOKEN_SYMBOL = 'XLM';
+// Every Stellar asset contract uses 7 decimals.
 export const TOKEN_DECIMALS = 7;
 
 // Display-only anchor so non-crypto users see a familiar peso estimate next to

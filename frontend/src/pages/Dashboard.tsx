@@ -12,8 +12,8 @@ import { AgreementCard } from '../components/AgreementCard';
 import { Button } from '../components/Button';
 import { Reveal } from '../components/Reveal';
 import { Status } from '../lib/contract';
-import { needsAttentionReason, urgencyRank } from '../lib/agreementView';
-import { formatAmount, formatPhp } from '../lib/format';
+import { needsAttentionReason, ownPacts, urgencyRank } from '../lib/agreementView';
+import { phpEstimate, phpValue, tokenTotals, totalsText, type TokenTotal } from '../lib/pactMoney';
 import { navigate } from '../lib/router';
 import { useActiveNetwork } from '../lib/activeNetwork';
 
@@ -47,7 +47,8 @@ export function Dashboard() {
   // is never read while the connected wallet is on an unsupported/mainnet network.
   // The hook itself is still called unconditionally on every render (stable hook
   // order); only its internal fetch is skipped.
-  const { agreements, loading, error, refresh } = useAgreements(address ?? undefined, net.supportsPacts);
+  const { agreements: all, loading, error, refresh } = useAgreements(address ?? undefined, net.supportsPacts);
+  const agreements = useMemo(() => ownPacts(all, address), [all, address]);
   const [filter, setFilter] = useState<Filter>('all');
   const [tab, setTab] = useState<Tab>('active');
   const { start } = useTour();
@@ -105,19 +106,11 @@ export function Dashboard() {
 
   const nowSec = Math.floor(Date.now() / 1000);
 
-  // Portfolio totals (over all agreements; the filter only affects the grid).
-  let protectedTotal = 0n;
-  let releasedTotal = 0n;
-  let bondsTotal = 0n;
-  let activeCount = 0;
-  for (const a of agreements) {
-    releasedTotal += a.released_amount;
-    if (a.status === Status.Active) {
-      protectedTotal += a.capital - a.released_amount;
-      bondsTotal += a.bond;
-      activeCount += 1;
-    }
-  }
+  // Portfolio totals (over all of your Pacts; the filter only affects the grid).
+  const active = agreements.filter((a) => a.status === Status.Active);
+  const protectedTotal = tokenTotals(active, (a) => a.capital - a.released_amount);
+  const bondsTotal = tokenTotals(active, (a) => a.bond);
+  const releasedTotal = tokenTotals(agreements, (a) => a.released_amount);
 
   const attention = agreements.filter((a) => needsAttentionReason(a, address, nowSec));
 
@@ -149,15 +142,15 @@ export function Dashboard() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Metric label="Protected" accent="pact">
               <p className="mono text-[20px] font-medium text-pact">
-                {formatAmount(protectedTotal)}
+                {totalsText(protectedTotal)}
               </p>
-              <p className="text-[12px] text-fog">{formatPhp(protectedTotal)}</p>
+              <p className="text-[12px] text-fog">{phpEstimate(protectedTotal)}</p>
             </Metric>
             <Metric label="Active" accent="pact">
-              <p className="mono text-[20px] font-medium text-ink">{activeCount}</p>
+              <p className="mono text-[20px] font-medium text-ink">{active.length}</p>
             </Metric>
             <Metric label="Released" accent="muted">
-              <p className="mono text-[20px] font-medium text-ink">{formatAmount(releasedTotal)}</p>
+              <p className="mono text-[20px] font-medium text-ink">{totalsText(releasedTotal)}</p>
             </Metric>
             <Metric label="Needs attention" accent={attention.length > 0 ? 'deadline' : 'muted'} tint={attention.length > 0}>
               <p
@@ -297,12 +290,14 @@ function AllocationBar({
   released,
   bonds,
 }: {
-  inEscrow: bigint;
-  released: bigint;
-  bonds: bigint;
+  inEscrow: TokenTotal[];
+  released: TokenTotal[];
+  bonds: TokenTotal[];
 }) {
-  const total = inEscrow + released + bonds;
-  const pct = (v: bigint) => (total > 0n ? (Number(v) / Number(total)) * 100 : 0);
+  // Assets are compared by their indicative value, never by adding token counts.
+  const value = (t: TokenTotal[]) => phpValue(t) ?? 0;
+  const total = value(inEscrow) + value(released) + value(bonds);
+  const pct = (t: TokenTotal[]) => (total > 0 ? (value(t) / total) * 100 : 0);
   return (
     <div className="rounded-card border border-hairline bg-paper p-4 shadow-card">
       <div className="flex h-2.5 overflow-hidden rounded-pill bg-mist">
@@ -319,11 +314,11 @@ function AllocationBar({
   );
 }
 
-function Legend({ dot, label, amount }: { dot: string; label: string; amount: bigint }) {
+function Legend({ dot, label, amount }: { dot: string; label: string; amount: TokenTotal[] }) {
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className={`h-2 w-2 rounded-pill ${dot}`} aria-hidden />
-      {label} <span className="mono text-fog">{formatAmount(amount)}</span>
+      {label} <span className="mono text-fog">{totalsText(amount)}</span>
     </span>
   );
 }

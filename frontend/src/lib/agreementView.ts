@@ -6,6 +6,10 @@ import { Status, type Agreement } from './contract';
 export const isTerminal = (s: Status): boolean =>
   s === Status.Completed || s === Status.Refunded || s === Status.Cancelled;
 
+// The contract lists every Pact; these are the ones this wallet pays or gets paid by.
+export const ownPacts = (all: Agreement[], you: string | null): Agreement[] =>
+  all.filter((a) => you !== null && (a.investor === you || a.trader === you));
+
 // The headline amount + its truthful label for a given status.
 export function statusAmount(a: Agreement): { amount: bigint; label: string } {
   switch (a.status) {
@@ -57,8 +61,9 @@ export function urgencyRank(a: Agreement, you: string | null, nowSec: number): n
 export function deadlineLabel(a: Agreement, nowSec: number): string {
   const secs = Number(a.deadline) - nowSec;
   if (secs <= 0) return 'Refund available';
-  const days = Math.ceil(secs / 86400);
-  return days === 1 ? '1 day left' : `${days} days left`;
+  const [size, unit] = secs >= 86400 ? [86400, 'day'] : secs >= 3600 ? [3600, 'hour'] : [60, 'minute'];
+  const n = Math.ceil(secs / size);
+  return `${n} ${unit}${n === 1 ? '' : 's'} left`;
 }
 
 // Pending "next step" line, role-aware.
