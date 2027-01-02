@@ -4,10 +4,13 @@ import { useWallet } from '../hooks/useWallet';
 import {
   getReputation,
   getAllAgreements,
+  Status,
   type Reputation,
   type Agreement,
 } from '../lib/contract';
-import { formatAmount, formatPhp, shortAddr } from '../lib/format';
+import { shortAddr } from '../lib/format';
+import { formatToken, phpEstimate, tokenTotals, totalsText } from '../lib/pactMoney';
+import { tokenCodeForSac } from '../lib/pactSummary';
 import { friendlyError } from '../lib/errors';
 import { navigate } from '../lib/router';
 import { Avatar } from '../components/Avatar';
@@ -41,6 +44,13 @@ export function TraderProfile({ address }: { address: string }) {
       alive = false;
     };
   }, [address, me]);
+
+  // The contract counts finished Pacts as one number across all assets, so the
+  // per-asset volume comes from the same Pacts.
+  const volume = tokenTotals(
+    history.filter((a) => a.status === Status.Completed || a.status === Status.Refunded),
+    (a) => a.capital,
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
@@ -88,11 +98,11 @@ export function TraderProfile({ address }: { address: string }) {
               label="Refunded"
             />
             <div>
-              <p className="mono text-[22px] font-medium text-ink leading-none">
-                {formatAmount(rep.total_volume, false)}
+              <p className="mono text-[15px] font-medium leading-snug text-ink">
+                {totalsText(volume)}
               </p>
-              <p className="text-[12px] text-slate mt-1">Volume (XLM)</p>
-              <p className="text-[11px] text-fog">{formatPhp(rep.total_volume)}</p>
+              <p className="text-[12px] text-slate mt-1">Volume</p>
+              <p className="text-[11px] text-fog">{phpEstimate(volume)}</p>
             </div>
           </div>
         ) : null}
@@ -120,7 +130,7 @@ export function TraderProfile({ address }: { address: string }) {
               >
                 <div className="text-left">
                   <p className="mono text-[12px] text-fog">agr-{a.id.toString().padStart(3, '0')}</p>
-                  <p className="mono text-sm text-ink">{formatAmount(a.capital)}</p>
+                  <p className="mono text-sm text-ink">{formatToken(a.capital, tokenCodeForSac(a.token))}</p>
                 </div>
                 <StatusPill status={a.status} />
               </button>

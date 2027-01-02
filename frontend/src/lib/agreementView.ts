@@ -57,8 +57,9 @@ export function urgencyRank(a: Agreement, you: string | null, nowSec: number): n
 export function deadlineLabel(a: Agreement, nowSec: number): string {
   const secs = Number(a.deadline) - nowSec;
   if (secs <= 0) return 'Refund available';
-  const days = Math.ceil(secs / 86400);
-  return days === 1 ? '1 day left' : `${days} days left`;
+  const [size, unit] = secs >= 86400 ? [86400, 'day'] : secs >= 3600 ? [3600, 'hour'] : [60, 'minute'];
+  const n = Math.ceil(secs / size);
+  return `${n} ${unit}${n === 1 ? '' : 's'} left`;
 }
 
 // Pending "next step" line, role-aware.

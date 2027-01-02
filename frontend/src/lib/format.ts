@@ -1,4 +1,4 @@
-import { TOKEN_DECIMALS, TOKEN_SYMBOL, PHP_PER_XLM } from './config';
+import { TOKEN_DECIMALS } from './config';
 
 const SCALE = 10 ** TOKEN_DECIMALS; // 1e7
 
@@ -8,26 +8,9 @@ export const toBaseUnits = (human: number): bigint =>
 
 export const fromBaseUnits = (base: bigint): number => Number(base) / SCALE;
 
-// Human-facing amount: rounded for display, thousands separators, trailing
-// zeros trimmed (DESIGN §10). e.g. 75 XLM, 1,250.5 XLM.
-export function formatAmount(base: bigint, withSymbol = true): string {
-  const v = fromBaseUnits(base);
-  const s = v.toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 4,
-  });
-  return withSymbol ? `${s} ${TOKEN_SYMBOL}` : s;
-}
-
 // Full 7-decimal precision, for the instrument-grade proof panel only.
-export function formatXlmFull(base: bigint): string {
+export function formatFull(base: bigint): string {
   return fromBaseUnits(base).toFixed(TOKEN_DECIMALS);
-}
-
-// Local-currency anchor, e.g. "≈ ₱4,200" (DESIGN §6.4). Display only.
-export function formatPhp(base: bigint): string {
-  const php = Math.round(fromBaseUnits(base) * PHP_PER_XLM);
-  return `≈ ₱${php.toLocaleString()}`;
 }
 
 // A passkey wallet's address (C...): a contract, not a classic account.

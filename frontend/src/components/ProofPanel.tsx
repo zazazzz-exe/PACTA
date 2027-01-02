@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react';
 
 export interface ProofPanelProps {
   id: string;
+  code: string; // the Pact's asset
   protectedAmount: string; // full-precision mono string, e.g. "75.0000000"
   txHash?: string; // short hash, e.g. "9f3a…b1c4"
   contractShort: string;
@@ -55,6 +56,7 @@ function useCountUp(target: string, enabled: boolean, durationMs = 500): string 
 // shadow, no brand neutrals, no sans body copy (DESIGN §6.9).
 export function ProofPanel({
   id,
+  code,
   protectedAmount,
   txHash,
   contractShort,
@@ -74,7 +76,7 @@ export function ProofPanel({
         </p>
         <div className="flex items-baseline gap-2 mb-2.5">
           <span className="mono text-xl font-medium text-signal tabular-nums">{shown}</span>
-          <span className="mono text-xs text-panel-muted">XLM protected</span>
+          <span className="mono text-xs text-panel-muted">{code} protected</span>
         </div>
         {txHash && (
           <p className="mono text-xs text-panel-ink mb-1">

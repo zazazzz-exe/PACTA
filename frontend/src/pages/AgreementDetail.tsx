@@ -13,8 +13,7 @@ import {
   type WriteResult,
 } from '../lib/contract';
 import {
-  formatAmount,
-  formatXlmFull,
+  formatFull,
   shortAddr,
   shortHash,
   fromTimestamp,
@@ -34,6 +33,8 @@ import { Button } from '../components/Button';
 import { ProofPanel } from '../components/ProofPanel';
 import { CopyButton } from '../components/CopyButton';
 import { AmountDisplay } from '../components/AmountDisplay';
+import { formatToken } from '../lib/pactMoney';
+import { tokenCodeForSac } from '../lib/pactSummary';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Reveal } from '../components/Reveal';
 
@@ -122,6 +123,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
   const isInvestor = address === a.investor;
   const isTrader = address === a.trader;
   const allReleased = a.released_milestones >= a.milestones;
+  const code = tokenCodeForSac(a.token);
   const deadlinePassed = now >= Number(a.deadline);
   const unreleased = a.capital - a.released_amount;
   const isFinalRelease = a.released_milestones + 1 >= a.milestones;
@@ -193,7 +195,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
         <div className="space-y-5">
           <Reveal>
             <div className="rounded-card border border-card bg-paper p-5 shadow-card">
-              <AmountDisplay amount={headline.amount} label={headline.label} bond={headline.bond} />
+              <AmountDisplay amount={headline.amount} code={code} label={headline.label} bond={headline.bond} />
             </div>
           </Reveal>
 
@@ -279,7 +281,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
                       title: 'Post security bond',
                       description: (
                         <>
-                          Post a bond of <span className="mono text-ink">{formatAmount(a.bond)}</span>. It
+                          Post a bond of <span className="mono text-ink">{formatToken(a.bond, code)}</span>. It
                           is held by the contract as protection and returned to you when the Pact
                           completes.
                           {signNote}
@@ -291,7 +293,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
                     })
                   }
                 >
-                  Post bond ({formatAmount(a.bond)})
+                  Post bond ({formatToken(a.bond, code)})
                 </Button>
               )}
 
@@ -307,7 +309,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
                       title: 'Deposit funds',
                       description: (
                         <>
-                          Deposit <span className="mono text-ink">{formatAmount(a.capital)}</span> into the
+                          Deposit <span className="mono text-ink">{formatToken(a.capital, code)}</span> into the
                           Pact. It is released to the recipient milestone by milestone.
                           {signNote}
                         </>
@@ -318,7 +320,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
                     })
                   }
                 >
-                  Deposit funds ({formatAmount(a.capital)})
+                  Deposit funds ({formatToken(a.capital, code)})
                 </Button>
               )}
 
@@ -335,12 +337,12 @@ export function AgreementDetail({ id }: { id: bigint }) {
                       description: (
                         <>
                           Release the next milestone to the recipient. About{' '}
-                          <span className="mono text-ink">{formatAmount(nextTranche)}</span> goes to{' '}
+                          <span className="mono text-ink">{formatToken(nextTranche, code)}</span> goes to{' '}
                           <span className="mono text-ink">{traderShort}</span>.
                           {isFinalRelease && (
                             <span className="block mt-2">
                               This is the final milestone, so it also returns the{' '}
-                              <span className="mono text-ink">{formatAmount(a.bond)}</span> bond to the
+                              <span className="mono text-ink">{formatToken(a.bond, code)}</span> bond to the
                               recipient and completes the Pact.
                             </span>
                           )}
@@ -369,7 +371,7 @@ export function AgreementDetail({ id }: { id: bigint }) {
                       title: 'Reclaim bond',
                       description: (
                         <>
-                          Reclaim your <span className="mono text-ink">{formatAmount(a.bond)}</span> bond.
+                          Reclaim your <span className="mono text-ink">{formatToken(a.bond, code)}</span> bond.
                           The sender has not funded this Pact, so reclaiming it cancels the Pact and
                           returns any deposited funds to the sender.{signNote}
                         </>
@@ -397,9 +399,9 @@ export function AgreementDetail({ id }: { id: bigint }) {
                         title: 'Emergency refund',
                         description: (
                           <>
-                            Reclaim <span className="mono text-ink">{formatAmount(unreleased)}</span> of
-                            unreleased capital plus the <span className="mono text-ink">{formatAmount(a.bond)}</span>{' '}
-                            bond, totalling <span className="mono text-ink">{formatAmount(unreleased + a.bond)}</span>,
+                            Reclaim <span className="mono text-ink">{formatToken(unreleased, code)}</span> of
+                            unreleased capital plus the <span className="mono text-ink">{formatToken(a.bond, code)}</span>{' '}
+                            bond, totalling <span className="mono text-ink">{formatToken(unreleased + a.bond, code)}</span>,
                             back to you. The recipient forfeits the bond.{signNote}
                           </>
                         ),
@@ -458,7 +460,8 @@ export function AgreementDetail({ id }: { id: bigint }) {
 
           <ProofPanel
             id={agrId}
-            protectedAmount={formatXlmFull(headline.proof)}
+            code={code}
+            protectedAmount={formatFull(headline.proof)}
             txHash={txHash ? shortHash(txHash) : undefined}
             contractShort={shortAddr(activeContractId(), 6, 6)}
             explorerUrl={contractExplorerUrl()}

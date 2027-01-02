@@ -22,7 +22,7 @@ import { Button } from '../components/Button';
 import { InstallPrompt } from '../components/InstallPrompt';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { navigate } from '../lib/router';
-import { shortAddr, formatAmount, formatPhp } from '../lib/format';
+import { fromBaseUnits, shortAddr } from '../lib/format';
 import { friendlyError } from '../lib/errors';
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
@@ -262,7 +262,7 @@ export function Profile() {
             <div className="grid grid-cols-3 gap-3">
               <Stat label="Completed" value={String(rep?.completed ?? 0)} />
               <Stat label="Refunded" value={String(rep?.refunded ?? 0)} />
-              <Stat label="Volume" value={formatAmount(rep?.total_volume ?? 0n, false)} sub={formatPhp(rep?.total_volume ?? 0n)} />
+              <Stat label="Volume" value={fromBaseUnits(rep?.total_volume ?? 0n).toLocaleString(undefined, { maximumFractionDigits: 4 })} sub="all assets" />
             </div>
           )}
           <button
