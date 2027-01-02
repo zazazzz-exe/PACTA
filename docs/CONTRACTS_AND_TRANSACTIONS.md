@@ -87,6 +87,7 @@ default build (1 day minimum) may ever go to mainnet: [AUDIT_BRIEF.md](AUDIT_BRI
 | [CDZISF2AH4YFKALLRQNHCNUUSRJHLOJ32CJXRV4FRTAOW5O5BE65WIXJ](https://stellar.expert/explorer/testnet/contract/CDZISF2AH4YFKALLRQNHCNUUSRJHLOJ32CJXRV4FRTAOW5O5BE65WIXJ) | [7e1e1279...9ef7](https://stellar.expert/explorer/testnet/tx/7e1e1279b2761dc894970a30ea348d20f8fc786375610b5d96f98b77cb719ef7) (fee-bump) | 0.0594820 XLM, paid by the sponsor | Evidence only: its passkey belongs to `localhost`, so it will not work on getpacta.app |
 | [CBKAHZXW7YOWDTHC7P6FQ3E7QC6RF6U2PA3GT43QUIJFHQ5K7WTKWJSD](https://stellar.expert/explorer/testnet/contract/CBKAHZXW7YOWDTHC7P6FQ3E7QC6RF6U2PA3GT43QUIJFHQ5K7WTKWJSD) | [00f27736...4d64](https://stellar.expert/explorer/testnet/tx/00f27736fc60a0235ad26cd19c3e446b3b80a8044a0753af43489351ce534d64) | 0.0922165 XLM, paid by the sponsor | Week 2 test: a full Pact with 0 XLM |
 | [CD7B2ZC7U5CURFV4A4AFTLZY3RFAIIR62LJUPS5DEN4K6MBBISQTGM5F](https://stellar.expert/explorer/testnet/contract/CD7B2ZC7U5CURFV4A4AFTLZY3RFAIIR62LJUPS5DEN4K6MBBISQTGM5F) | [9f8217b2...ac88](https://stellar.expert/explorer/testnet/tx/9f8217b263e6649a07ef984e91d70868efc5c4a9c21448f8b5375310dda3ac88) | paid by the sponsor | Week 2 test: backup passkey and a lost device |
+| [CAXNEZVJOBNWD7ZIP4XXHPEGEKN26OGKTGLVLNMFX3GERAI23GNIWDZO](https://stellar.expert/explorer/testnet/contract/CAXNEZVJOBNWD7ZIP4XXHPEGEKN26OGKTGLVLNMFX3GERAI23GNIWDZO) | [49376099...7e31](https://stellar.expert/explorer/testnet/tx/49376099ff6e7958ab39500243f328b332ddc643bc7f686af0e5386701837e31) | 0.0790565 XLM, paid by the sponsor | Week 2 test on getpacta.app: a full Pact with 0 XLM |
 
 The Week 2 wallets used test passkeys from a desktop browser. Three more were created
 while repeating those tests and are not used as evidence.
@@ -135,6 +136,11 @@ measure fees. All six transactions and their fees are in
 
 Pact #7 on version 3, from creation to completion, by a passkey wallet with 0 XLM. All
 its transactions are in [evidence/D1-passkey-wallet.md](evidence/D1-passkey-wallet.md).
+
+### First Pact from a passkey wallet on the live site (2027-01-02)
+
+Pact #8 on version 3, from creation to completion, on getpacta.app. Its transactions are
+in [evidence/D1-passkey-wallet.md](evidence/D1-passkey-wallet.md).
 
 ### Version 2 (2026-07-26)
 
