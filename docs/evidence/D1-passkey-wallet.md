@@ -97,6 +97,24 @@ Balance before the Pact: 0 XLM and 3 USDC.
 Not run on testnet from a passkey wallet yet: post bond, refund, cancel and reclaim bond.
 They use the same path and are covered by the relayer tests.
 
+### The same on the live site, getpacta.app
+Run on 2027-01-02 after release, through the app's own screens, in an automated desktop
+browser with a test passkey. Wallet `CAXNEZVJOBNWD7ZIP4XXHPEGEKN26OGKTGLVLNMFX3GERAI23GNIWDZO`
+(sender), recipient `GBUEBKSWD4YHKNKCMI6IWXVVIJF2EHUSWARNECZIBKVXDW7SIFZ6VU5K` (a test
+account). The wallet held 0 XLM before, during and after.
+
+| Step | Signed by | Transaction |
+|---|---|---|
+| Create the wallet | relayer | [49376099](https://stellar.expert/explorer/testnet/tx/49376099ff6e7958ab39500243f328b332ddc643bc7f686af0e5386701837e31) |
+| Receive 3 USDC for the test | test account | [efc6912c](https://stellar.expert/explorer/testnet/tx/efc6912c766ba24f19dcdcaffb82cec86da9da8eff3bfafda678ba6e6b62d2bc) |
+| Create Pact 8 (1 USDC, 0.2 USDC bond, 2 milestones) | passkey | [8f23c684](https://stellar.expert/explorer/testnet/tx/8f23c68432f57265801374b8ae358fdc70c0d90325132b23cba03fff5245b82d) |
+| Post bond | recipient's own key | [fee7abcd](https://stellar.expert/explorer/testnet/tx/fee7abcd2bc99dfe9c83bc8715a4101d3d205809e29738bde0b86f7fb5dadbd7) |
+| Deposit | passkey | [30b6d8c3](https://stellar.expert/explorer/testnet/tx/30b6d8c361c99d8a5bac3723b73f29db84c33c838be7249f08139dc4535fe539) |
+| Release milestone 1 | passkey | [77475b57](https://stellar.expert/explorer/testnet/tx/77475b57f4df2f72163e0bcab9906544e8fffc5ad6ead83f215e083d937ce62a) |
+| Release milestone 2, which completes the Pact | passkey | [1b29b608](https://stellar.expert/explorer/testnet/tx/1b29b608690fa2bea957cf61c33e65eae74369b9c24af8d69e65611768a7a01b) |
+
+Anyone can open the finished Pact: https://www.getpacta.app/#/agreement/8
+
 ### Backup passkey and a lost device
 Wallet `CD7B2ZC7U5CURFV4A4AFTLZY3RFAIIR62LJUPS5DEN4K6MBBISQTGM5F`.
 
