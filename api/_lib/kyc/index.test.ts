@@ -41,6 +41,27 @@ describe('the sandbox is for testnet only', () => {
   });
 });
 
+describe('the testnet auto-approve switch', () => {
+  const ON = { ...PROD_VERCEL, KYC_PROVIDER: 'didit', KYC_TESTNET_AUTO_APPROVE: 'true' };
+  it('uses the sandbox in production while it is on, whatever provider is set', () => {
+    expect(getProvider(ON).id).toBe('mock');
+    expect(getProvider({ ...PROD_VERCEL, KYC_TESTNET_AUTO_APPROVE: 'true' }).id).toBe('mock');
+    expect(kycUnavailable(ON)).toBeNull();
+  });
+  it('is off unless it is exactly "true"', () => {
+    for (const v of [undefined, '', 'false', '1', 'yes']) {
+      expect(getProvider({ ...ON, KYC_TESTNET_AUTO_APPROVE: v }).id).toBe('didit');
+      expect(kycConfigError({ ...ON, KYC_PROVIDER: 'mock', KYC_TESTNET_AUTO_APPROVE: v })).toBe('kyc_provider_mock_in_production');
+    }
+  });
+  it('does nothing once mainnet Pacts are on', () => {
+    const mainnet = { ...ON, VITE_MAINNET_PACTS_ENABLED: 'true' };
+    expect(getProvider(mainnet).id).toBe('didit');
+    expect(kycConfigError({ ...mainnet, KYC_PROVIDER: 'mock' })).toBe('kyc_provider_mock_in_production');
+    expect(kycConfigError({ ...mainnet, KYC_PROVIDER: undefined })).toBe('kyc_provider_unset');
+  });
+});
+
 describe('KYC fails closed in production', () => {
   for (const [name, prod] of [['VERCEL_ENV', PROD_VERCEL], ['NODE_ENV', PROD_NODE]] as const) {
     it(`refuses an unset provider (${name})`, () => {

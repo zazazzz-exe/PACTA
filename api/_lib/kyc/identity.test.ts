@@ -25,6 +25,16 @@ describe('sandbox results never count in production', () => {
     process.env.VITE_MAINNET_PACTS_ENABLED = 'true';
     expect(effectiveRow(row).status).toBe('unverified');
   });
+  it('counts on testnet production only while the auto-approve switch is on', () => {
+    process.env.VERCEL_ENV = 'production';
+    process.env.KYC_TESTNET_AUTO_APPROVE = 'true';
+    expect(effectiveRow(row).status).toBe('verified');
+    process.env.VITE_MAINNET_PACTS_ENABLED = 'true';
+    expect(effectiveRow(row).status).toBe('unverified');
+    delete process.env.VITE_MAINNET_PACTS_ENABLED;
+    delete process.env.KYC_TESTNET_AUTO_APPROVE;
+    expect(effectiveRow(row).status).toBe('unverified');
+  });
   it('keeps a real provider verification in production', () => {
     process.env.VERCEL_ENV = 'production';
     expect(effectiveRow({ ...row, provider: 'didit' }).status).toBe('verified');

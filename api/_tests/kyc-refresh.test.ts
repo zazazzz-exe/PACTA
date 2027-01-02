@@ -8,6 +8,7 @@ vi.mock('../_lib/db', () => ({ db: () => fake }));
 const refresh = (await import('../_kyc/refresh')).handler;
 const status = (await import('../_kyc/status')).handler;
 const start = (await import('../_kyc/start-verification')).handler;
+const submit = (await import('../_kyc/submit-media')).handler;
 
 const WALLET = 'G' + 'A'.repeat(55);
 const call = (h: (r: Request) => Promise<Response>, method = 'POST', body?: unknown) =>
@@ -100,5 +101,41 @@ describe('POST /api/kyc-start-verification', () => {
     replies({ session_id: 's2', url: 'https://verify.didit.me/s2' });
     expect((await call(start, 'POST', consent)).status).toBe(200);
     expect(JSON.parse(didit.mock.calls[0][1].body).callback).toBe('https://www.pacta.test/#/verify');
+  });
+});
+
+describe('the testnet auto-approve switch in production', () => {
+  const consent = { consent: { version: 'dpa-2026-01', accepted: true }, docType: 'passport', country: 'PH' };
+  beforeEach(() => {
+    process.env.VERCEL_ENV = 'production';
+    process.env.KYC_TESTNET_AUTO_APPROVE = 'true';
+  });
+  afterEach(() => {
+    delete process.env.VERCEL_ENV;
+    delete process.env.KYC_TESTNET_AUTO_APPROVE;
+  });
+
+  it('approves without asking Didit, and stops counting once the switch is off', async () => {
+    const { providerRef } = await (await call(start, 'POST', consent)).json();
+    const res = await submit(
+      new Request(`https://www.pacta.test/api/kyc?ref=${providerRef}`, {
+        method: 'POST',
+        headers: { cookie: `pacta_sess=${issueSessionToken(WALLET)}` },
+        body: 'x',
+      }),
+    );
+    expect(await res.json()).toEqual({ status: 'verified' });
+    expect(didit).not.toHaveBeenCalled();
+    expect(profile().provider).toBe('mock');
+    expect((await (await call(status, 'GET')).json()).kycStatus).toBe('verified');
+
+    delete process.env.KYC_TESTNET_AUTO_APPROVE;
+    expect((await (await call(status, 'GET')).json()).kycStatus).toBe('unverified');
+  });
+
+  it('never turns an unfinished Didit session into a pass', async () => {
+    profile().provider = 'didit';
+    expect(await (await call(refresh)).json()).toEqual({ kycStatus: 'pending', reason: 'not_finished' });
+    expect(profile()).toMatchObject({ status: 'pending', provider: 'didit' });
   });
 });
