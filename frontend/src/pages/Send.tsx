@@ -44,7 +44,8 @@ export function Send({ embedded = false, onDone }: { embedded?: boolean; onDone?
 
   const [to, setTo] = useState('');
   // The recipient field takes a Stellar address or a phone number (pay by phone).
-  const phone = usePhoneRecipient(to);
+  const [confirmed, setConfirmed] = useState(0);
+  const phone = usePhoneRecipient(to, confirmed);
   const recipient = phone.state === 'found' ? phone.contact.address : phone.state === 'none' ? to.trim() : '';
   const [assetKey, setAssetKey] = useState('');
   const [amount, setAmount] = useState('');
@@ -124,7 +125,7 @@ export function Send({ embedded = false, onDone }: { embedded?: boolean; onDone?
   const maxNum = selected ? Number(selected.amount) : 0;
   const formError = phone.state === 'looking'
     ? 'Finding this number.'
-    : phone.state === 'missing' || phone.state === 'error'
+    : phone.state === 'missing' || phone.state === 'error' || phone.state === 'confirm'
       ? 'Enter a wallet address or a phone number linked to PACTA.'
       : !isValidStellarAddress(recipient)
     ? 'Enter a valid recipient address or phone number.'
@@ -280,7 +281,7 @@ export function Send({ embedded = false, onDone }: { embedded?: boolean; onDone?
             <ClipboardPaste size={16} aria-hidden /> Paste
           </button>
         </div>
-        <ContactCard lookup={phone} />
+        <ContactCard lookup={phone} onConfirmed={() => setConfirmed((n) => n + 1)} />
       </section>
 
       {/* Amount */}

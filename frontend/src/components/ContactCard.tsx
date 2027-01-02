@@ -1,16 +1,26 @@
 import { BadgeCheck, Loader2, UserRound } from 'lucide-react';
 import type { PhoneLookup } from '../hooks/usePhoneRecipient';
 import { shortAddr } from '../lib/format';
+import { t } from '../lib/strings';
+import { ConfirmWallet } from './ConfirmWallet';
 
 // Who a phone number resolves to, shown under the recipient field before the
 // user sends. Verified wallets show the masked name from identity verification.
-export function ContactCard({ lookup }: { lookup: PhoneLookup }) {
+export function ContactCard({ lookup, onConfirmed }: { lookup: PhoneLookup; onConfirmed: () => void }) {
   if (lookup.state === 'none') return null;
   if (lookup.state === 'looking') {
     return (
       <p className="mt-3 flex items-center gap-2 text-[13px] text-slate" aria-live="polite">
         <Loader2 size={14} className="animate-spin" aria-hidden /> Finding this number
       </p>
+    );
+  }
+  if (lookup.state === 'confirm') {
+    return (
+      <div className="mt-3">
+        <p className="mb-2 text-[13px] text-slate">{t('phone.confirm')}</p>
+        <ConfirmWallet size="sm" onDone={onConfirmed} />
+      </div>
     );
   }
   if (lookup.state === 'missing') {

@@ -9,6 +9,7 @@ import {
   type LinkedWallet,
 } from '../lib/kycClient';
 import { getReputation, type Reputation } from '../lib/contract';
+import { PasskeysCard } from '../components/PasskeysCard';
 import { PhoneCard } from '../components/PhoneCard';
 import { currentWalletName } from '../lib/wallet';
 import { useActiveNetwork } from '../lib/activeNetwork';
@@ -154,6 +155,9 @@ export function Profile() {
           Disconnect
         </Button>
       </div>
+
+      {/* Passkeys: renders nothing for an external wallet */}
+      <PasskeysCard />
 
       {/* App install: renders nothing when already installed or unavailable */}
       <InstallPrompt variant="row" />

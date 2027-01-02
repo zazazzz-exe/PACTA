@@ -30,11 +30,13 @@ export async function handler(req: Request): Promise<Response> {
     if (!data) return json({ kycStatus: 'unverified', reason: null });
 
     // Nothing to ask: no session, already verified, or a session that belongs to
-    // another provider (a sandbox row never counts in production).
+    // another provider (a sandbox row never counts in production). That last one can
+    // no longer finish here, so the app offers to start again.
     const provider = getProvider();
     const { status } = effectiveRow(data);
-    if (!data.provider_ref || status === 'verified' || (data.provider && data.provider !== provider.id)) {
-      return json({ kycStatus: status, reason: null });
+    const otherProvider = !!data.provider && data.provider !== provider.id;
+    if (!data.provider_ref || status === 'verified' || otherProvider) {
+      return json({ kycStatus: status, reason: otherProvider && status === 'pending' ? 'not_finished' : null });
     }
 
     const result = await provider.getResult(data.provider_ref);

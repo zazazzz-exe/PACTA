@@ -22,6 +22,7 @@ import { navigate } from '../lib/router';
 import { useDisplayCurrency } from '../lib/displayCurrency';
 import { useFeesCovered } from '../hooks/useFeesCovered';
 import { t } from '../lib/strings';
+import { isContractAddress } from '../lib/format';
 import { amountValue, formatAssetAmount, formatFiat } from '../lib/money';
 import { TokenIcon } from '../components/TokenIcon';
 import { DUR, EASE } from '../components/motion/MotionProvider';
@@ -105,6 +106,18 @@ export function Convert() {
         <div className="mt-6 flex justify-center">
           <ConnectButton />
         </div>
+      </div>
+    );
+  }
+
+  if (isContractAddress(address)) {
+    return (
+      <div className="mx-auto max-w-app px-1 py-16 text-center">
+        <h1 className="text-[22px] font-semibold tracking-tight text-ink">Convert</h1>
+        <p className="mt-2 text-[14px] text-slate">{t('convert.passkey')}</p>
+        <Button className="mt-6" onClick={() => navigate('/home')}>
+          Back to Home
+        </Button>
       </div>
     );
   }

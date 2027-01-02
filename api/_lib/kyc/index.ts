@@ -15,14 +15,28 @@ export function isProduction(env: Env = process.env): boolean {
   return env.NODE_ENV === 'production';
 }
 
+// The sandbox provider is for testnet only. It is never used, and its results never
+// count, in production or in any build where mainnet Pacts are switched on.
+// KYC_TESTNET_AUTO_APPROVE=true is the one exception for production (see below).
+export function sandboxAllowed(env: Env = process.env): boolean {
+  return env.VITE_MAINNET_PACTS_ENABLED !== 'true' && (!isProduction(env) || testnetAutoApprove(env));
+}
+
+// Temporary owner switch: every check is approved by the sandbox provider, whatever
+// KYC_PROVIDER says. Off unless set, and ignored once mainnet Pacts are on. Its
+// results are stored as 'mock', so they stop counting when it is turned off.
+function testnetAutoApprove(env: Env): boolean {
+  return env.KYC_TESTNET_AUTO_APPROVE === 'true' && env.VITE_MAINNET_PACTS_ENABLED !== 'true';
+}
+
 // Fail closed: in production KYC must run against a real provider. Returns the
 // reason KYC is unavailable, or null when the configuration is acceptable. The
 // mock provider stays the default only in development.
 export function kycConfigError(env: Env = process.env): string | null {
-  if (!isProduction(env)) return null;
+  if (sandboxAllowed(env)) return null;
   const id = (env.KYC_PROVIDER || '').trim();
   if (!id) return 'kyc_provider_unset';
-  if (id === 'mock') return 'kyc_provider_mock_in_production';
+  if (id === 'mock') return isProduction(env) ? 'kyc_provider_mock_in_production' : 'kyc_provider_mock_on_mainnet';
   return null;
 }
 
@@ -41,7 +55,7 @@ export function kycUnavailable(env: Env = process.env): Response | null {
 export function getProvider(env: Env = process.env): KycProvider {
   const reason = kycConfigError(env);
   if (reason) throw new Error(reason); // defense in depth behind kycUnavailable()
-  const id = env.KYC_PROVIDER || 'mock';
+  const id = testnetAutoApprove(env) ? 'mock' : env.KYC_PROVIDER || 'mock';
   switch (id) {
     case 'mock':
       return mockProvider;

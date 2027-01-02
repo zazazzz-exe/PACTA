@@ -67,8 +67,8 @@ export function walletAddress(factoryId: string, p: NewPasskey, passphrase: stri
   return StrKey.encodeContract(hash(preimage.toXdr()));
 }
 
-export function buildCreateWallet(sponsorAccount: Account, p: NewPasskey, cfg: RelayConfig): Transaction {
-  return new TransactionBuilder(sponsorAccount, { fee: BASE_FEE, networkPassphrase: cfg.passphrase })
+export function buildCreateWallet(channel: Account, p: NewPasskey, cfg: RelayConfig): Transaction {
+  return new TransactionBuilder(channel, { fee: BASE_FEE, networkPassphrase: cfg.passphrase })
     .addOperation(
       Operation.invokeContractFunction({
         contract: cfg.walletFactoryId,
@@ -76,6 +76,15 @@ export function buildCreateWallet(sponsorAccount: Account, p: NewPasskey, cfg: R
         args: [xdr.ScVal.scvBytes(p.credentialId), xdr.ScVal.scvBytes(p.publicKey)],
       }),
     )
+    .setTimeout(60)
+    .build();
+}
+
+// A passkey wallet's call, around the authorization entry its passkey signed. The
+// entry does not name the source account, so the same entry works from any channel.
+export function buildPasskeyCall(channel: Account, func: xdr.HostFunction, entry: xdr.SorobanAuthorizationEntry, cfg: RelayConfig): Transaction {
+  return new TransactionBuilder(channel, { fee: BASE_FEE, networkPassphrase: cfg.passphrase })
+    .addOperation(Operation.invokeHostFunction({ func, auth: [entry] }))
     .setTimeout(60)
     .build();
 }

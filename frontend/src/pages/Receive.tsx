@@ -6,7 +6,7 @@ import { useBalances } from '../hooks/useBalances';
 import type { AssetBalance } from '../lib/adapters/ChainAdapter';
 import { ConnectButton } from '../components/ConnectButton';
 import { TokenIcon } from '../components/TokenIcon';
-import { shortAddr } from '../lib/format';
+import { isContractAddress, shortAddr } from '../lib/format';
 import { useActiveNetwork } from '../lib/activeNetwork';
 import { paymentRequest } from '../lib/paymentRequest';
 
@@ -86,14 +86,14 @@ export function Receive({ embedded = false }: { embedded?: boolean } = {}) {
           {qr ? (
             <img
               src={qr}
-              alt={Number(amount) > 0 ? `QR code requesting ${amount} ${code ?? ''}` : 'Your wallet address as a QR code'}
+              alt={Number(amount) > 0 && payload !== address ? `QR code requesting ${amount} ${code ?? ''}` : 'Your wallet address as a QR code'}
               className="h-[208px] w-[208px]"
             />
           ) : (
             <div className="h-[208px] w-[208px] animate-pulse rounded-tile bg-mist" />
           )}
         </div>
-        {Number(amount) > 0 && (
+        {Number(amount) > 0 && payload !== address && (
           <p className="mono mt-3 text-[15px] font-bold text-ink">
             Requesting {amount} {code}
           </p>
@@ -129,6 +129,7 @@ export function Receive({ embedded = false }: { embedded?: boolean } = {}) {
         </div>
       </section>
 
+      {!isContractAddress(address) && (
       <section className="rounded-card border border-card bg-paper p-4 shadow-card sm:p-5" aria-labelledby="receive-request">
         <h2 id="receive-request" className="text-[15px] font-bold text-ink">
           Request an amount <span className="text-[13px] font-medium text-slate">(optional)</span>
@@ -168,6 +169,7 @@ export function Receive({ embedded = false }: { embedded?: boolean } = {}) {
           <span className="text-[14px] font-bold text-slate">{code}</span>
         </label>
       </section>
+      )}
     </div>
   );
 }

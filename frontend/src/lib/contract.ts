@@ -1,10 +1,16 @@
-import { Client, xdr, type Agreement, type Reputation, contract as sdkContract } from 'pacta';
+import { Client, xdr, rpc, type Agreement, type Reputation, contract as sdkContract } from 'pacta';
 import { relayRestore, relaySubmit, relayUsable, RelayError } from './relay';
 
 type AssembledTransaction<T> = sdkContract.AssembledTransaction<T>;
 import { signTransaction } from './wallet';
 import { getActiveNetwork } from './activeNetwork';
 import { escrowConfigFor } from './escrowConfig';
+import { isContractAddress } from './format';
+import { tokenError } from './errors';
+import { requirePactaWallet } from './adapters/contractWallet';
+import { approveAndSubmit } from './passkey/invoke';
+import { openPasskeyWallet } from './passkey/wallet';
+import { xdr as sdkXdr } from '@stellar/stellar-sdk';
 
 export { Status } from 'pacta';
 export type { Agreement, Reputation };
@@ -24,7 +30,8 @@ export function getContract(publicKey?: string) {
     contractId,
     networkPassphrase: passphrase,
     rpcUrl,
-    publicKey: publicKey ?? readSource,
+    // A passkey wallet cannot be the source of a transaction, only approve a call.
+    publicKey: publicKey && !isContractAddress(publicKey) ? publicKey : readSource,
     signTransaction,
   });
 }
@@ -66,7 +73,8 @@ const unwrap = (r: any) => (r?.unwrap ? r.unwrap() : r);
 // The wallet signs; the PACTA fee relayer pays the fee and, if the escrow's
 // storage has been archived, its restore (storage rent). When the relayer
 // cannot cover it, the signed call is sent directly (the user's own XLM).
-async function send<T>(tx: AssembledTransaction<any>): Promise<WriteResult<T>> {
+async function send<T>(from: string, tx: AssembledTransaction<any>): Promise<WriteResult<T>> {
+  if (isContractAddress(from)) return sendWithPasskey<T>(from, tx);
   if (await relayUsable()) {
     const sim = tx.simulation as { restorePreamble?: { transactionData: { build(): { toXdr(f: 'base64'): string } } } } | undefined;
     if (sim?.restorePreamble) {
@@ -91,6 +99,26 @@ async function send<T>(tx: AssembledTransaction<any>): Promise<WriteResult<T>> {
   return { result: result as T, hash };
 }
 
+// The passkey approves this exact call and the relayer submits it. There is no way to
+// pay the fee from the wallet itself, so a refusal is shown instead of a fallback.
+async function sendWithPasskey<T>(from: string, tx: AssembledTransaction<any>): Promise<WriteResult<T>> {
+  if (openPasskeyWallet()?.address !== from) throw new Error('Sign in with your passkey first.');
+  const sim = tx.simulation;
+  if (!sim || !rpc.Api.isSimulationSuccess(sim)) {
+    throw new Error(sim && rpc.Api.isSimulationError(sim) ? sim.error : 'The network could not check this action.');
+  }
+  const op = tx.built!.operations[0];
+  if (op.type !== 'invokeHostFunction') throw new Error('not a contract call');
+  // The bindings bundle their own copy of the Stellar SDK: hand over plain XDR.
+  const r = await approveAndSubmit(
+    sdkXdr.HostFunction.fromXdr(op.func.toXdr('base64'), 'base64'),
+    (sim.result?.auth ?? []).map((a) => sdkXdr.SorobanAuthorizationEntry.fromXdr(a.toXdr('base64'), 'base64')),
+    sim.latestLedger,
+  );
+  const result = r.returnValue ? unwrap(tx.options.parseResultXdr(xdr.ScVal.fromXdr(r.returnValue, 'base64'))) : undefined;
+  return { result: result as T, hash: r.hash };
+}
+
 export interface CreateArgs {
   investor: string;
   trader: string;
@@ -106,6 +134,7 @@ export async function createAgreement(
   publicKey: string,
   args: CreateArgs,
 ): Promise<WriteResult<bigint>> {
+  await requirePactaWallet(args.trader);
   const tx = await getContract(publicKey).create_agreement({
     investor: args.investor,
     trader: args.trader,
@@ -116,35 +145,47 @@ export async function createAgreement(
     profit_share_bps: args.profit_share_bps,
     duration: args.duration,
   });
-  return send<bigint>(tx);
+  return send<bigint>(publicKey, tx);
 }
 
 export async function postBond(publicKey: string, id: bigint): Promise<WriteResult<void>> {
-  return send<void>(await getContract(publicKey).post_bond({ agreement_id: id }));
+  try {
+    return await send<void>(publicKey, await getContract(publicKey).post_bond({ agreement_id: id }));
+  } catch (e) {
+    throw tokenError(e); // e.g. not enough balance
+  }
 }
 
 export async function depositCapital(publicKey: string, id: bigint): Promise<WriteResult<void>> {
-  return send<void>(await getContract(publicKey).deposit_capital({ agreement_id: id }));
+  try {
+    return await send<void>(publicKey, await getContract(publicKey).deposit_capital({ agreement_id: id }));
+  } catch (e) {
+    throw tokenError(e); // e.g. not enough balance
+  }
 }
 
 export async function releaseMilestone(publicKey: string, id: bigint): Promise<WriteResult<bigint>> {
-  return send<bigint>(await getContract(publicKey).release_milestone({ agreement_id: id }));
+  try {
+    return await send<bigint>(publicKey, await getContract(publicKey).release_milestone({ agreement_id: id }));
+  } catch (e) {
+    throw tokenError(e); // e.g. the recipient cannot receive this asset
+  }
 }
 
 export async function complete(publicKey: string, id: bigint): Promise<WriteResult<void>> {
-  return send<void>(await getContract(publicKey).complete({ agreement_id: id }));
+  return send<void>(publicKey, await getContract(publicKey).complete({ agreement_id: id }));
 }
 
 export async function emergencyRefund(publicKey: string, id: bigint): Promise<WriteResult<void>> {
-  return send<void>(await getContract(publicKey).emergency_refund({ agreement_id: id }));
+  return send<void>(publicKey, await getContract(publicKey).emergency_refund({ agreement_id: id }));
 }
 
 export async function cancel(publicKey: string, id: bigint): Promise<WriteResult<void>> {
-  return send<void>(await getContract(publicKey).cancel({ agreement_id: id }));
+  return send<void>(publicKey, await getContract(publicKey).cancel({ agreement_id: id }));
 }
 
 // Recipient (trader) exit from a Pending Pact: returns their bond (and any
 // deposited capital to the sender) when the sender never funds it.
 export async function reclaimBond(publicKey: string, id: bigint): Promise<WriteResult<void>> {
-  return send<void>(await getContract(publicKey).reclaim_bond({ agreement_id: id }));
+  return send<void>(publicKey, await getContract(publicKey).reclaim_bond({ agreement_id: id }));
 }

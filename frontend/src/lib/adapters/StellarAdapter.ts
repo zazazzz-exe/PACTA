@@ -25,6 +25,10 @@ import { parseActivity, type RawPaymentRecord, type ActivityItem } from '../acti
 import { signTransaction } from '../wallet';
 import { relaySubmit, relayUsable, RelayError } from '../relay';
 import { txExplorerUrl } from '../config';
+import { isContractAddress } from '../format';
+import { invokeWithPasskey } from '../passkey/invoke';
+import { PaymentError, tokenError } from '../errors';
+import { buildTokenTransfer, contractActivity, contractBalances, requirePactaWallet, tokenContract, transferArgs } from './contractWallet';
 import { buildQuote, hasTrustline, DEFAULT_SLIPPAGE_BPS, type PathRecord } from '../convert';
 
 export class StellarAdapter implements ChainAdapter {
@@ -42,7 +46,11 @@ export class StellarAdapter implements ChainAdapter {
     return this._server;
   }
 
+  // Listeners that want to hear when older activity of a passkey wallet has loaded.
+  private listeners = new Map<string, Set<() => void>>();
+
   async getBalances(address: string): Promise<AssetBalance[]> {
+    if (isContractAddress(address)) return withDisplayValues(await contractBalances(address));
     try {
       const account = await this.server.loadAccount(address);
       // Horizon balance lines match RawBalanceLine's shape (asset_type/balance/
@@ -61,6 +69,9 @@ export class StellarAdapter implements ChainAdapter {
   }
 
   async getActivity(address: string, limit = 20): Promise<ActivityItem[]> {
+    if (isContractAddress(address)) {
+      return contractActivity(address, limit, () => this.listeners.get(address)?.forEach((f) => f()));
+    }
     try {
       const page = await this.server
         .payments()
@@ -80,6 +91,23 @@ export class StellarAdapter implements ChainAdapter {
   }
 
   async send({ from, to, asset, amount }: SendParams): Promise<TxResult> {
+    // Either side may be a passkey wallet, which only token contracts can pay. Any
+    // other contract is refused: it may have no way to ever send the money on.
+    await requirePactaWallet(to);
+    if (isContractAddress(from)) {
+      try {
+        const r = await invokeWithPasskey(tokenContract(asset), 'transfer', transferArgs(from, to, amount));
+        return { hash: r.hash, explorerUrl: txExplorerUrl(r.hash), status: 'success' };
+      } catch (e) {
+        throw tokenError(e);
+      }
+    }
+    if (isContractAddress(to)) {
+      const xdr = await buildTokenTransfer(from, to, asset, amount).catch((e) => {
+        throw tokenError(e);
+      });
+      return this.signAndSubmit(xdr);
+    }
     // Load the sender account for its current sequence number, build a single
     // payment operation, then hand the XDR to the shared signing chokepoint.
     const account = await this.server.loadAccount(from);
@@ -116,6 +144,8 @@ export class StellarAdapter implements ChainAdapter {
   async swap(quote: Quote): Promise<TxResult> {
     const sender = quote.sender;
     if (!sender) throw new Error('swap requires quote.sender (the source account)');
+    // The network's exchange only works for classic accounts.
+    if (isContractAddress(sender)) throw new PaymentError('no_convert');
     const account = await this.server.loadAccount(sender);
     // Authoritative trustline check from the freshly loaded account.
     const held = parseBalances(account.balances as unknown as RawBalanceLine[]);
@@ -171,8 +201,13 @@ export class StellarAdapter implements ChainAdapter {
         startStream();
       }, 15000);
     };
+    // Horizon has no stream for a contract, so passkey wallets are polled.
+    const streams = !isContractAddress(address);
+    const mine = this.listeners.get(address) ?? new Set();
+    if (!streams) this.listeners.set(address, mine.add(signal));
     const startStream = () => {
       if (stopStream || closed) return;
+      if (!streams) return startPolling();
       try {
         stopStream = this.server
           .payments()
@@ -214,6 +249,7 @@ export class StellarAdapter implements ChainAdapter {
 
     return () => {
       closed = true;
+      mine.delete(signal);
       stopAll();
       document.removeEventListener('visibilitychange', onVisibility);
     };

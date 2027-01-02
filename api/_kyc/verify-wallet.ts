@@ -1,14 +1,16 @@
 import { db } from '../_lib/db.js';
-import { json, isValidAddress, logError, clientIp } from '../_lib/http.js';
+import { json, isContractAddress, isValidAddress, logError, clientIp } from '../_lib/http.js';
 import { hmacHex } from '../_lib/kyc/hash.js';
 import { issueSessionToken, sessionCookie } from '../_lib/session.js';
 import { verifyWalletSignature } from '../_lib/kyc/verifySignature.js';
+import { parsePasskeyProof, verifyPasskeyProof } from '../_lib/kyc/verifyPasskey.js';
 import { overLimit } from '../_lib/ratelimit.js';
 import { resolveIdentity } from '../_lib/kyc/identity.js';
 
 // Consume the ownership nonce, verify the signature, and — on success — issue a
 // session cookie. The nonce is consumed ATOMICALLY (single-use) before the
 // signature is checked, so a nonce can never be replayed even under a race.
+// Ordinary wallets send { signedMessage }; passkey wallets send { passkey }.
 
 // Failed-signature brakes (per 10 minutes). Failures are counted per (address,
 // IP) pair, so someone posting bad signatures for a victim's address only
@@ -25,7 +27,7 @@ const FAILED = 'wallet_verify_failed';
 export async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
 
-  let body: { address?: unknown; nonce?: unknown; signedMessage?: unknown };
+  let body: { address?: unknown; nonce?: unknown; signedMessage?: unknown; passkey?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -33,7 +35,8 @@ export async function handler(req: Request): Promise<Response> {
   }
   const { address, nonce, signedMessage } = body;
   if (!isValidAddress(address)) return json({ error: 'invalid_address' }, 400);
-  if (typeof nonce !== 'string' || typeof signedMessage !== 'string') {
+  const passkey = isContractAddress(address) ? parsePasskeyProof(body.passkey) : null;
+  if (typeof nonce !== 'string' || (isContractAddress(address) ? !passkey : typeof signedMessage !== 'string')) {
     return json({ error: 'bad_request' }, 400);
   }
 
@@ -82,11 +85,20 @@ export async function handler(req: Request): Promise<Response> {
     if (consumeErr) throw consumeErr;
     if (!consumed) return json({ error: 'invalid_nonce' }, 401);
 
-    const verify = verifyWalletSignature(address, consumed.challenge, signedMessage);
-    if (!verify.ok) {
+    let encoding: string | undefined;
+    let reason: string | undefined;
+    if (passkey) {
+      const r = await verifyPasskeyProof(address, consumed.challenge, passkey);
+      if (r.ok === true) encoding = 'passkey';
+      else reason = r.reason;
+    } else {
+      const r = verifyWalletSignature(address, consumed.challenge, signedMessage as string);
+      if (r.ok) encoding = r.encoding ?? 'unknown';
+    }
+    if (!encoding) {
       await supa
         .from('kyc_event')
-        .insert({ wallet_address: address, event_type: FAILED, detail: ipHash ? { ip_hash: ipHash } : null });
+        .insert({ wallet_address: address, event_type: FAILED, detail: ipHash || reason ? { ...(ipHash ? { ip_hash: ipHash } : {}), ...(reason ? { reason } : {}) } : null });
       return json({ error: 'bad_signature' }, 401);
     }
 
@@ -102,7 +114,7 @@ export async function handler(req: Request): Promise<Response> {
 
     await supa
       .from('kyc_event')
-      .insert({ wallet_address: address, event_type: 'wallet_verified', detail: { encoding: verify.encoding } });
+      .insert({ wallet_address: address, event_type: 'wallet_verified', detail: { encoding } });
 
     const token = issueSessionToken(address);
     return json({ address, kycStatus }, 200, { 'set-cookie': sessionCookie(token) });

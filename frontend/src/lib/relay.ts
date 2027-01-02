@@ -75,14 +75,36 @@ async function waitForResult(hash: string): Promise<RelayResult> {
   throw new RelayError('failed', 'timeout', hash);
 }
 
-// Submit a wallet-signed transaction with PACTA paying the fee.
-export async function relaySubmit(signedXdr: string): Promise<RelayResult> {
-  const res = await post('submit', { xdr: signedXdr });
+async function outcome(res: Response): Promise<RelayResult> {
   const body = (await res.json().catch(() => ({}))) as { status?: string; hash?: string; returnValue?: string | null; error?: string; reason?: string };
   if (res.ok && body.status === 'success') return { hash: body.hash!, returnValue: body.returnValue ?? null };
   if (res.ok && body.status === 'pending') return waitForResult(body.hash!);
   if (res.status === 422) throw new RelayError('failed', body.error ?? undefined, body.hash); // on chain, but failed
   throw new RelayError(body.error ?? (res.status >= 500 ? 'relay_unavailable' : 'not_sponsored'), body.reason);
+}
+
+// Submit a wallet-signed transaction with PACTA paying the fee.
+export async function relaySubmit(signedXdr: string): Promise<RelayResult> {
+  return outcome(await post('submit', { xdr: signedXdr }));
+}
+
+// Submit a call approved by a passkey wallet: the call and its signed authorization
+// entry. There is no other way to send it, so callers must not fall back.
+export async function relaySubmitAuth(func: string, auth: string): Promise<RelayResult> {
+  return outcome(await post('submit-auth', { func, auth }));
+}
+
+// Create the wallet for a passkey and return its address. The same passkey always
+// gets the same wallet, so asking again is safe.
+export async function relayCreateWallet(credentialId: string, publicKey: string): Promise<string> {
+  const res = await post('create-wallet', { credentialId, publicKey });
+  const body = (await res.json().catch(() => ({}))) as { status?: string; address?: string; hash?: string; error?: string; reason?: string };
+  if (res.ok && body.address) {
+    if (body.status === 'pending' && body.hash) await waitForResult(body.hash);
+    return body.address;
+  }
+  if (res.status === 422) throw new RelayError('failed', body.error, body.hash);
+  throw new RelayError(body.error ?? 'relay_unavailable', body.reason);
 }
 
 // Contract storage rent: ask the relayer to restore archived escrow storage.

@@ -30,9 +30,13 @@ export function formatPhp(base: bigint): string {
   return `≈ ₱${php.toLocaleString()}`;
 }
 
-// True for a well-formed Stellar public key (G... ed25519 account).
+// A passkey wallet's address (C...): a contract, not a classic account.
+export const isContractAddress = (addr: string): boolean => /^C[A-Z2-7]{55}$/.test(addr);
+
+// True for a well-formed wallet address: a classic account (G...) or a passkey
+// wallet (C...).
 export const isValidStellarAddress = (addr: string): boolean =>
-  /^G[A-Z2-7]{55}$/.test(addr);
+  /^G[A-Z2-7]{55}$/.test(addr) || isContractAddress(addr);
 
 // Truncate a Stellar address for display: GABC...WXYZ
 export function shortAddr(addr: string, lead = 4, tail = 4): string {

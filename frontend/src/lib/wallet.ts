@@ -8,6 +8,7 @@ import {
   type ISupportedWallet,
 } from '@creit.tech/stellar-wallets-kit';
 import { getActiveNetwork } from './activeNetwork';
+import { openPasskeyWallet } from './passkey/wallet';
 
 // The kit modal lists only wallets that support signMessage, because the whole
 // KYC / linked-identity ownership proof signs a challenge message. Albedo,
@@ -85,6 +86,7 @@ const WALLET_NAMES: Record<string, string> = {
 
 // Friendly name of the currently-connected wallet app (for display).
 export function currentWalletName(): string {
+  if (openPasskeyWallet()) return 'your passkey';
   return WALLET_NAMES[_selectedWalletId] ?? 'your wallet';
 }
 

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Loader2, Smartphone } from 'lucide-react';
 import { Button } from './ui';
+import { ConfirmWallet } from './ConfirmWallet';
+import { useWallet } from '../hooks/useWallet';
+import { isContractAddress } from '../lib/format';
+import { t } from '../lib/strings';
 import {
   phoneStatus,
   startPhone,
@@ -19,6 +23,9 @@ import {
 type Step = 'idle' | 'enter' | 'code';
 
 export function PhoneCard() {
+  const { address, kycStatus, kycLoading } = useWallet();
+  const passkeyWallet = !!address && isContractAddress(address);
+  const [needsConfirm, setNeedsConfirm] = useState(false);
   const [status, setStatus] = useState<PhoneStatus | null>(null);
   const [step, setStep] = useState<Step>('idle');
   const [phone, setPhone] = useState('');
@@ -26,11 +33,18 @@ export function PhoneCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const fail = (e: unknown) => {
+    const code = e instanceof PhoneError ? e.code : '';
+    if (code === 'session') setNeedsConfirm(true);
+    else setError(phoneMessage(code));
+  };
+
+  // Runs again once the wallet is confirmed, here or on another screen.
   useEffect(() => {
-    phoneStatus()
-      .then(setStatus)
-      .catch((e) => setError(phoneMessage(e instanceof PhoneError ? e.code : '')));
-  }, []);
+    if (kycLoading) return;
+    setNeedsConfirm(false);
+    phoneStatus().then(setStatus).catch(fail);
+  }, [address, kycStatus, kycLoading]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -38,7 +52,7 @@ export function PhoneCard() {
     try {
       await fn();
     } catch (e) {
-      setError(phoneMessage(e instanceof PhoneError ? e.code : ''));
+      fail(e);
     } finally {
       setBusy(false);
     }
@@ -85,7 +99,18 @@ export function PhoneCard() {
         </div>
       </div>
 
-      {status === null && !error ? (
+      {needsConfirm ? (
+        <div className="mt-3">
+          <p className="mb-2 text-[13px] text-slate">{t('phone.confirm')}</p>
+          <ConfirmWallet
+            size="sm"
+            onDone={() => {
+              setNeedsConfirm(false);
+              phoneStatus().then(setStatus).catch(fail);
+            }}
+          />
+        </div>
+      ) : status === null && !error ? (
         <div className="mt-3 h-10 animate-pulse rounded-control bg-mist" />
       ) : step === 'enter' ? (
         <div className="mt-3 space-y-2">
@@ -135,6 +160,9 @@ export function PhoneCard() {
         </div>
       ) : status?.linked ? (
         <div className="mt-3 space-y-3">
+          {passkeyWallet ? (
+            <p className="text-[13px] text-slate">{t('phone.publicPasskey')}</p>
+          ) : (
           <label className="flex min-h-tap cursor-pointer items-center justify-between gap-3">
             <span>
               <span className="block text-[14px] font-semibold text-ink">Findable by other Stellar wallets</span>
@@ -142,6 +170,7 @@ export function PhoneCard() {
             </span>
             <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--accent))]" checked={status.public} onChange={togglePublic} disabled={busy} />
           </label>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={() => setStep('enter')} disabled={busy}>
               Change number

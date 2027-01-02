@@ -12,7 +12,12 @@ const signedOut: WalletState = {
   network: null,
   networkOk: true,
   connecting: false,
-  connect: async () => {},
+  connect: () => {},
+  connectOpen: false,
+  closeConnect: () => {},
+  connectPasskey: async () => {},
+  connectExternal: async () => {},
+  offerBackup: false,
   disconnect: () => {},
   connectError: null,
   clearConnectError: () => {},
@@ -20,6 +25,7 @@ const signedOut: WalletState = {
   clearLockNotice: () => {},
   kycStatus: 'unknown',
   kycLoading: false,
+  confirmWallet: async () => {},
   refreshKyc: async () => {},
 };
 

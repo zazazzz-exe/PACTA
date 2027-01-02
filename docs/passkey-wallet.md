@@ -47,6 +47,28 @@ Creating the same wallet again returns the existing address and changes nothing.
 `POST /api/relay?action=create-wallet` with `{ credentialId, publicKey }` (base64url).
 See [fee-relayer.md](fee-relayer.md).
 
+## In the app
+Code: `frontend/src/lib/passkey/`, behind `StellarAdapter` and `contract.ts`.
+
+- **Sign up:** one passkey prompt, then the relayer creates the wallet. If that fails,
+  the next try finishes the same wallet with the same passkey.
+- **Sign in:** the browser remembers the address, credential id and public key, which
+  are all public. On a new device the address is worked out from the passkey's own
+  signature, or read from a backup passkey, which carries the wallet's address. There
+  is no list of users on a server. Signing in only opens the app: every payment still
+  needs its own approval.
+- **Sign-in challenges are never 32 bytes**, and the contract only accepts 32, so a
+  sign-in signature can never approve a payment.
+- **Site:** passkeys belong to `getpacta.app` (shared with `www`). Previews and
+  localhost have their own, which do not work on the live site.
+- **Backup:** offered right after sign-up and can be skipped. Profile adds and removes
+  passkeys. Removing one is approved by a passkey that stays, which proves that one
+  works. The last one cannot be removed.
+- **Payments:** token contract transfers. Money is only sent to a contract address if
+  it runs PACTA's wallet code, because other contracts may never be able to return it.
+- **Activity:** read from network events, which are kept for about 7 days.
+- **Not available:** Convert. The Stellar exchange only works for classic accounts.
+
 ## Rent
 Contracts on Stellar pay rent to stay in storage.
 - **Each wallet's own entry** is renewed to 90 days when the wallet is created or used

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronDown, Minus, Plus, Loader2 } from 'lucide-react';
 import { useWallet } from '../hooks/useWallet';
 import { createAgreement } from '../lib/contract';
-import { toBaseUnits, shortAddr, isValidStellarAddress } from '../lib/format';
+import { toBaseUnits, shortAddr, isContractAddress, isValidStellarAddress } from '../lib/format';
 import { friendlyError } from '../lib/errors';
 import { navigate } from '../lib/router';
 import { Button } from '../components/Button';
@@ -44,8 +44,10 @@ export function CreateAgreement() {
   const prefill = useRef(takePendingSend()).current;
   const [trader, setTrader] = useState(prefill?.trader ?? '');
   const [capital, setCapital] = useState(prefill?.capital ?? '100');
-  const assetCode = prefill?.assetCode ?? 'XLM';
-  const assetIssuer = prefill?.assetIssuer;
+  // Passkey wallets hold USDC and never need XLM, so their Pacts start in USDC.
+  const usdc = address && isContractAddress(address) ? net.knownAssets.find((a) => a.code === 'USDC') : undefined;
+  const assetCode = prefill?.assetCode ?? usdc?.code ?? 'XLM';
+  const assetIssuer = prefill ? prefill.assetIssuer : usdc?.issuer;
   const [bond, setBond] = useState('20');
   const [milestones, setMilestones] = useState(4);
   const [share, setShare] = useState('20');
@@ -92,7 +94,7 @@ export function CreateAgreement() {
   }
 
   function validate(): string | null {
-    if (!/^G[A-Z2-7]{55}$/.test(trader)) return "That recipient address isn't valid. Check it and try again.";
+    if (!isValidStellarAddress(trader)) return "That recipient address isn't valid. Check it and try again.";
     if (trader === address) return 'The recipient cannot be the same as you.';
     if (!(Number(capital) > 0)) return 'Amount must be greater than zero.';
     if (Number(bond) < 0) return 'Bond cannot be negative.';
@@ -133,7 +135,7 @@ export function CreateAgreement() {
     }
   }
 
-  const traderLabel = /^G[A-Z2-7]{55}$/.test(trader) ? shortAddr(trader, 4, 4) : 'The recipient';
+  const traderLabel = isValidStellarAddress(trader) ? shortAddr(trader, 4, 4) : 'The recipient';
 
   return (
     <div className="mx-auto max-w-app">
@@ -155,7 +157,7 @@ export function CreateAgreement() {
 
       <form className="space-y-4" onSubmit={onSubmit}>
         <Field label="Recipient address">
-          <Input mono placeholder="G..." value={trader} onChange={(v) => setTrader(v.trim())} spellCheck={false} />
+          <Input mono placeholder="Wallet address" value={trader} onChange={(v) => setTrader(v.trim())} spellCheck={false} />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">

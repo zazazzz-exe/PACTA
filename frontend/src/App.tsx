@@ -6,6 +6,7 @@ import { InstallPrompt } from './components/InstallPrompt';
 import { useWallet } from './hooks/useWallet';
 import { useTour } from './components/Tour';
 import { landingSteps, dashboardSteps } from './lib/tours';
+import { ConnectSheet } from './components/ConnectSheet';
 import { ConnectButton } from './components/ConnectButton';
 import { NetworkGuard } from './components/NetworkGuard';
 import { PageTransition, routeKey } from './components/PageTransition';
@@ -153,6 +154,7 @@ export default function App() {
       <LockNotice />
       <OutboxBar />
       {mounted && <InstallPrompt variant="banner" />}
+      {mounted && <ConnectSheet />}
 
       <main
         className={`relative z-10 flex-1 ${
